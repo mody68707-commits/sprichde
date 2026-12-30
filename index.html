@@ -1526,7 +1526,7 @@
       return URL.createObjectURL(new Blob([wavBuf], { type: 'audio/wav' }));
     }
 
-    async function speakViaGeminiTTS(text, rateOverride = null, arabic = false) {
+    async function speakViaGeminiTTS(text, rateOverride = null) {
       if (!state.apiKey || state.apiKey.trim().length < 10) return false;
       try {
         const voiceName = state.voiceGender === 'male' ? 'Orus' : 'Kore';
@@ -1535,7 +1535,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: arabic ? `اقرأ هذا الكلام بالعربية المصرية بوضوح: ${text}` : `Lies diesen deutschen Satz klar und natürlich vor: ${text}` }] }],
+            contents: [{ parts: [{ text: `Lies diesen deutschen Satz klar und natürlich vor: ${text}` }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {
@@ -3626,17 +3626,7 @@ ${topicContext}
       return parts;
     }
 
-    async function speakArabic(text, onEnd) {
-      const turn = speechTurn;
-      if (state.useAiVoice && state.apiKey && state.apiKey.trim().length > 10) {
-        const ok = await speakViaGeminiTTS(text, 1, true);
-        if (turn !== speechTurn) return;
-        if (ok && currentAudioEl) {
-          currentAudioEl.onended = onEnd;
-          currentAudioEl.onerror = onEnd;
-          return;
-        }
-      }
+    function speakArabic(text, onEnd) {
       let finished = false;
       const done = () => { if (finished) return; finished = true; clearTimeout(timer); onEnd(); };
       const timer = setTimeout(done, Math.max(3000, text.length * 130));
@@ -3644,10 +3634,7 @@ ${topicContext}
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = 'ar-EG';
-        // أوضح صوت متاح: أونلاين أولاً، ثم المصري
-        const score = v => (v.localService ? 0 : 2) + (/^ar[-_]EG/i.test(v.lang) ? 1 : 0);
-        const voice = window.speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)).sort((a, b) => score(b) - score(a))[0];
-        utt.rate = 0.92;
+        const voice = window.speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang));
         if (voice) { utt.voice = voice; utt.lang = voice.lang; }
         utt.onend = done;
         utt.onerror = done;
