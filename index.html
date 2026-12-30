@@ -796,72 +796,85 @@
     </div>
 
     <!-- Live Voice Call Modal (ISSEN-inspired "Start Call" Screen) -->
-    <div id="callModal" class="hidden fixed inset-0 z-50 bg-slate-950 text-white flex flex-col justify-between p-5 max-w-lg mx-auto">
-      <div class="flex items-center justify-between">
-        <span id="callLessonBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/10 text-amber-300 ltr">1.1</span>
-        <div class="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400 ltr">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="callTimer">00:00</span>
+    <div id="callModal" class="hidden fixed inset-0 z-50 bg-slate-950 text-white flex flex-col max-w-lg mx-auto overflow-hidden">
+      <!-- Compact Call Header with mini pulsing avatar -->
+      <div class="shrink-0 flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/10 bg-slate-900/90">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="callAvatarRing" class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-0.5 shadow-lg transition-transform duration-150">
+            <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center">
+              <span id="callAvatarEmoji" class="text-lg">👩</span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="callPersonaName" class="text-xs font-extrabold text-white truncate">Clara</span>
+              <span id="callLessonBadge" class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-full bg-white/10 text-amber-300 ltr">1.1</span>
+            </div>
+            <div class="flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 ltr">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="callTimer">00:00</span>
+            </div>
+          </div>
         </div>
-        <button id="callSwitchToTextBtn" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white">
-          وضع الكتابة
+        <button id="callSwitchToTextBtn" type="button" class="shrink-0 text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white">
+          رجوع للسجل
         </button>
       </div>
 
-      <div class="flex-1 flex flex-col items-center justify-center text-center space-y-5 my-4">
-        <div id="callAvatarRing" class="w-28 h-28 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-1 shadow-2xl transition-transform duration-150">
-          <div class="w-full h-full rounded-full bg-slate-900 flex flex-col items-center justify-center">
-            <span id="callAvatarEmoji" class="text-4xl">👩</span>
-            <span id="callPersonaName" class="text-[10px] font-extrabold text-amber-300 mt-0.5">Clara</span>
-          </div>
-        </div>
-        <div class="flex flex-col items-center gap-1.5">
-          <div class="flex items-center gap-1.5 flex-wrap justify-center">
-            <button id="callLangDeBtn" type="button"
-              class="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95">
-              🇩🇪 ألماني
-            </button>
-            <button id="callLangArBtn" type="button"
-              class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95">
-              🇪🇬 عربي
-            </button>
-            <button id="callAutoModeToggle" type="button"
-              class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95">
-              تلقائي ✓
-            </button>
-          </div>
-          <p id="callStatusLabel" class="text-xs font-bold text-slate-300">دوس المايك أو اتكلّم... الكلام هيتكتب قدامك لحظياً</p>
-          <div id="callLiveTranscriptBox" class="hidden w-full max-w-xs px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-bold text-emerald-100 min-h-[34px] text-center"></div>
-          <p id="callPromptDe" class="text-xl font-extrabold text-white ltr mt-3 px-2 leading-snug"></p>
-          <p id="callPromptAr" class="text-xs text-amber-300 mt-1.5 font-semibold"></p>
-        </div>
+      <!-- Scrollable Real-Time Chat Conversation Thread -->
+      <div id="callChatFeed" class="flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-2.5"></div>
 
-        <div id="callHintBox" class="w-full max-w-xs p-3 rounded-2xl bg-white/10 border border-white/15 space-y-1">
-          <p class="text-[10px] text-emerald-300 font-bold" id="callGoalAr"></p>
-          <p class="text-sm font-extrabold text-white ltr" id="callTargetDe"></p>
-          <p class="text-[11px] text-slate-300" id="callTargetPron"></p>
-        </div>
-
-        <div id="callFeedback" class="hidden w-full max-w-xs p-2.5 rounded-xl text-xs font-bold"></div>
+      <!-- Live Speaking Bubble (shows words streaming as you speak!) -->
+      <div id="callLiveTranscriptWrap" class="hidden shrink-0 px-3 pb-2">
+        <div class="rounded-2xl rounded-tr-xs bg-emerald-500/15 border border-dashed border-emerald-400/50 px-3.5 py-2 text-xs font-bold text-emerald-100" id="callLiveTranscriptBox"></div>
       </div>
 
-      <div class="flex items-center justify-center gap-5 pb-4">
-        <button id="callReplayBtn" type="button" title="إعادة الاستماع"
-          class="w-13 h-13 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-95">
-          <i data-lucide="volume-2" class="w-5 h-5"></i>
-        </button>
-        <button id="callMicBtn" type="button" title="تحدّث"
-          class="w-20 h-20 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95">
-          <i data-lucide="mic" class="w-8 h-8"></i>
-        </button>
-        <button id="callNextBtn" type="button" title="الجملة التالية"
-          class="w-12 h-12 rounded-full bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center text-white transition active:scale-95">
-          <i data-lucide="skip-back" class="w-5 h-5"></i>
-        </button>
-        <button id="callEndBtn" type="button" title="إنهاء المكالمة"
-          class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center text-white transition active:scale-95">
-          <i data-lucide="phone-off" class="w-5 h-5"></i>
-        </button>
+      <!-- Bottom Status + Controls -->
+      <div class="shrink-0 border-t border-white/10 bg-slate-900/95 px-3 pt-2.5 pb-4 space-y-2.5 nav-safe">
+        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+          <button id="callLangDeBtn" type="button"
+            class="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95">
+            🇩🇪 ألماني
+          </button>
+          <button id="callLangArBtn" type="button"
+            class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95">
+            🇪🇬 عربي
+          </button>
+          <button id="callAutoModeToggle" type="button"
+            class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95">
+            تلقائي بدون ضغط ✓
+          </button>
+        </div>
+
+        <p id="callStatusLabel" class="text-[11px] font-bold text-slate-300 text-center">دوس المايك أو اتكلّم... الكلام هيظهر فوق كمحادثة</p>
+
+        <!-- Hidden compatibility placeholders (for scripts that touch them) -->
+        <span id="callPromptDe" class="hidden"></span>
+        <span id="callPromptAr" class="hidden"></span>
+        <span id="callGoalAr" class="hidden"></span>
+        <span id="callTargetDe" class="hidden"></span>
+        <span id="callTargetPron" class="hidden"></span>
+        <div id="callHintBox" class="hidden"></div>
+        <div id="callFeedback" class="hidden"></div>
+
+        <div class="flex items-center justify-center gap-4">
+          <button id="callReplayBtn" type="button" title="إعادة الاستماع"
+            class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-95">
+            <i data-lucide="volume-2" class="w-5 h-5"></i>
+          </button>
+          <button id="callMicBtn" type="button" title="تحدّث"
+            class="w-16 h-16 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95">
+            <i data-lucide="mic" class="w-7 h-7"></i>
+          </button>
+          <button id="callNextBtn" type="button" title="الجملة التالية"
+            class="w-11 h-11 rounded-full bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center text-white transition active:scale-95">
+            <i data-lucide="skip-back" class="w-5 h-5"></i>
+          </button>
+          <button id="callEndBtn" type="button" title="إنهاء المكالمة"
+            class="w-11 h-11 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center text-white transition active:scale-95">
+            <i data-lucide="phone-off" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -2994,23 +3007,71 @@
       }
     }
 
+    let callChatTurns = [];
+
+    function renderCallChatFeed() {
+      const feed = document.getElementById('callChatFeed');
+      if (!feed) return;
+      if (!callChatTurns.length) {
+        feed.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">ابدأ الكلام وهتظهر المحادثة كلها هنا بالترتيب...</div>`;
+        return;
+      }
+      feed.innerHTML = callChatTurns.map((t, idx) => {
+        if (t.role === 'user') {
+          return `<div class="flex justify-start fade-in">
+            <div class="max-w-[85%] rounded-2xl rounded-tr-xs bg-indigo-600 text-white px-3.5 py-2.5 shadow-md">
+              <p class="text-[10px] font-bold text-indigo-200 mb-0.5">أنت</p>
+              <p class="text-xs font-bold leading-relaxed">${escapeHtml(t.text)}</p>
+            </div>
+          </div>`;
+        }
+        const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
+        return `<div class="flex justify-end fade-in">
+          <div class="max-w-[92%] rounded-2xl rounded-tl-xs bg-slate-800/95 border border-white/10 px-3.5 py-2.5 shadow-md space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold text-amber-300 mb-0.5">${escapeHtml(persona.short)}</p>
+                <p class="text-sm font-extrabold text-white ltr text-left leading-snug">${escapeHtml(t.reply_de || '')}</p>
+              </div>
+              ${t.reply_de ? `<button type="button" data-call-play="${idx}" class="shrink-0 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-amber-300 flex items-center justify-center active:scale-95">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              </button>` : ''}
+            </div>
+            ${t.reply_ar ? `<p class="text-xs text-slate-300 font-semibold">${escapeHtml(t.reply_ar)}</p>` : ''}
+            ${t.pronunciation_ar ? `<p class="text-[11px] text-emerald-300 font-semibold">النطق: ${escapeHtml(t.pronunciation_ar)}</p>` : ''}
+            ${t.hint ? `<p class="text-[10px] text-slate-400 border-t border-white/10 pt-1">${escapeHtml(t.hint)}</p>` : ''}
+            ${t.errNote ? `<p class="text-[10px] font-bold text-amber-200 bg-amber-500/20 border border-amber-400/30 rounded-lg px-2 py-1">${escapeHtml(t.errNote)}</p>` : ''}
+            ${t.okNote ? `<p class="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 rounded-lg px-2 py-1">${escapeHtml(t.okNote)}</p>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      feed.querySelectorAll('[data-call-play]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.callPlay);
+          if (callChatTurns[i] && callChatTurns[i].reply_de) speakCallReply(callChatTurns[i].reply_de);
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+      feed.scrollTop = feed.scrollHeight;
+    }
+
     function setCallMicVisual(mode) {
       const btn = document.getElementById('callMicBtn');
       const ring = document.getElementById('callAvatarRing');
       if (!btn || !ring) return;
       ring.style.transform = 'scale(1)';
       if (mode === 'listening') {
-        btn.className = 'w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shadow-xl shadow-emerald-500/30 pulse-ring transition active:scale-95';
-        ring.className = 'w-28 h-28 rounded-full bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 p-1 shadow-2xl animate-pulse transition-transform duration-150';
+        btn.className = 'w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-400 text-white flex items-center justify-center shadow-xl shadow-emerald-500/30 pulse-ring transition active:scale-95';
+        ring.className = 'w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 p-0.5 shadow-lg animate-pulse transition-transform duration-150';
       } else if (mode === 'speaking') {
-        btn.className = 'w-20 h-20 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95';
-        ring.className = 'w-28 h-28 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-1 shadow-2xl animate-pulse transition-transform duration-150';
+        btn.className = 'w-16 h-16 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95';
+        ring.className = 'w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-0.5 shadow-lg animate-pulse transition-transform duration-150';
       } else if (mode === 'thinking') {
-        btn.className = 'w-20 h-20 rounded-full bg-indigo-500 text-white flex items-center justify-center shadow-xl shadow-indigo-500/30 transition active:scale-95';
-        ring.className = 'w-28 h-28 rounded-full bg-gradient-to-br from-indigo-400 via-purple-500 to-pink-500 p-1 shadow-2xl animate-pulse transition-transform duration-150';
+        btn.className = 'w-16 h-16 rounded-full bg-indigo-500 text-white flex items-center justify-center shadow-xl shadow-indigo-500/30 transition active:scale-95';
+        ring.className = 'w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-indigo-400 via-purple-500 to-pink-500 p-0.5 shadow-lg animate-pulse transition-transform duration-150';
       } else {
-        btn.className = 'w-20 h-20 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95';
-        ring.className = 'w-28 h-28 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-1 shadow-2xl transition-transform duration-150';
+        btn.className = 'w-16 h-16 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95';
+        ring.className = 'w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-0.5 shadow-lg transition-transform duration-150';
       }
     }
 
@@ -3024,15 +3085,18 @@
     }
 
     function showCallLiveText(text) {
+      const wrap = document.getElementById('callLiveTranscriptWrap');
       const box = document.getElementById('callLiveTranscriptBox');
-      if (!box) return;
+      if (!box || !wrap) return;
       if (!text) {
-        box.classList.add('hidden');
+        wrap.classList.add('hidden');
         box.textContent = '';
       } else {
-        box.classList.remove('hidden');
+        wrap.classList.remove('hidden');
         box.textContent = text;
         box.dir = callLang === 'ar-EG' ? 'rtl' : 'ltr';
+        const feed = document.getElementById('callChatFeed');
+        if (feed) feed.scrollTop = feed.scrollHeight;
       }
     }
 
@@ -3172,11 +3236,13 @@
       }
 
       if (!fromTextBar) {
+        showCallLiveText('');
+        callChatTurns.push({ role: 'user', text: spokenText });
+        renderCallChatFeed();
         callBusy = true;
         setCallMicVisual('thinking');
         const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
         statusEl.textContent = `${persona.short} بتجهّز الرد...`;
-        fb.classList.add('hidden');
       }
 
       try {
@@ -3278,21 +3344,16 @@ ${topicContext}
         if (!callIsOpen) return;
 
         callLastPromptDe = parsed.reply_de || callLastPromptDe;
-        document.getElementById('callPromptDe').textContent = parsed.reply_de || '';
-        document.getElementById('callPromptAr').textContent = parsed.reply_ar || '';
-        document.getElementById('callGoalAr').textContent = `سمعتك: "${spokenText}"`;
-        document.getElementById('callTargetDe').textContent = parsed.pronunciation_ar ? `النطق: ${parsed.pronunciation_ar}` : '';
-        document.getElementById('callTargetPron').textContent = callAutoMode ? 'اسأل سؤالك التالي تلقائياً!' : 'دوس المايك للرد!';
         statusEl.textContent = `${persona.short} بترد عليك الآن...`;
-
-        fb.classList.remove('hidden');
-        if (savedCount > 0) {
-          fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
-          fb.textContent = `✓ صححت لك وحفظت ${savedCount} في «أخطائي»: ${errs[0].correct}`;
-        } else {
-          fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-          fb.textContent = '✓ ممتاز! تفاعل رائع بدون أخطاء';
-        }
+        callChatTurns.push({
+          role: 'model',
+          reply_de: parsed.reply_de || '',
+          reply_ar: parsed.reply_ar || '',
+          pronunciation_ar: parsed.pronunciation_ar || '',
+          errNote: savedCount > 0 ? `✓ صححت لك وحفظت ${savedCount} في «أخطائي»: ${errs[0].correct}` : '',
+          okNote: savedCount === 0 ? '✓ ممتاز! بدون أخطاء' : ''
+        });
+        renderCallChatFeed();
 
         if (parsed.reply_de) {
           speakCallReply(parsed.reply_de);
@@ -3309,9 +3370,11 @@ ${topicContext}
         callBusy = false;
         setCallMicVisual('idle');
         statusEl.textContent = 'حصل خطأ في الرد — دوس المايك وجرّب تاني';
-        fb.classList.remove('hidden');
-        fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-red-500/20 text-red-200 border border-red-400/40';
-        fb.textContent = err.message || 'تأكد من الإنترنت ومن كود التشغيل في الإعدادات';
+        callChatTurns.push({
+          role: 'model',
+          reply_ar: err.message || 'تأكد من الإنترنت ومن كود التشغيل في الإعدادات'
+        });
+        renderCallChatFeed();
       }
     }
 
@@ -3347,6 +3410,13 @@ ${topicContext}
         document.getElementById('callTargetPron').textContent = 'أول ما تخلص كلام هرد عليك تلقائياً!';
         document.getElementById('callHintBox').classList.remove('hidden');
         document.getElementById('callFeedback').classList.add('hidden');
+        callChatTurns.push({
+          role: 'model',
+          reply_de: greetingDe,
+          reply_ar: 'أهلاً! تحب نتكلم في إيه النهارده؟ (أي مجال مفتوح)',
+          hint: `المجال: ${freeCallTopic} • اسأل بالعربي أو الألماني`
+        });
+        renderCallChatFeed();
         updatePersonaUI();
         updateCallLangUI();
         updateCallAutoModeUI();
@@ -3367,6 +3437,14 @@ ${topicContext}
       document.getElementById('callTargetPron').textContent = step.targetPron;
       document.getElementById('callHintBox').classList.remove('hidden');
       document.getElementById('callFeedback').classList.add('hidden');
+      callChatTurns.push({
+        role: 'model',
+        reply_de: step.promptDe,
+        reply_ar: step.promptAr,
+        pronunciation_ar: step.targetPron,
+        hint: `${step.goalAr} • مثال: ${step.targetDe}`
+      });
+      renderCallChatFeed();
       updatePersonaUI();
       updateCallLangUI();
       updateCallAutoModeUI();
@@ -3381,6 +3459,8 @@ ${topicContext}
       callStepIdx = 0;
       callSeconds = 0;
       callHistory = [];
+      callChatTurns = [];
+      renderCallChatFeed();
       document.getElementById('callTimer').textContent = '00:00';
       document.getElementById('callSwitchToTextBtn').textContent = callIsFreeMode ? 'رجوع للسجل' : 'وضع الكتابة';
       document.getElementById('callNextBtn').classList.toggle('hidden', callIsFreeMode);
