@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sprichde-v1';
+const CACHE_NAME = 'sprichde-v2';
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
