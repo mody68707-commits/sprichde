@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SprichDE — تكلّم ألماني</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            },
+            de: {
+              black: '#0f172a',
+              red: '#dc2626',
+              gold: '#d97706',
+              goldLight: '#fef3c7',
+            }
+          },
+          fontFamily: {
+            sans: ['"Segoe UI"', 'Tahoma', 'Arial', 'Inter', 'system-ui', 'sans-serif'],
+            de: ['Inter', '"Segoe UI"', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-family: "Segoe UI", Tahoma, Arial, Inter, system-ui, sans-serif;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+    .ltr { direction: ltr; unicode-bidi: embed; text-align: left; }
+    .rtl { direction: rtl; unicode-bidi: embed; text-align: right; }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem); }
+    .nav-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .pulse-ring {
+      animation: pulseRing 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+      70% { box-shadow: 0 0 0 16px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .german-stripe {
+      height: 3px;
+      background: linear-gradient(90deg, #0f172a 0%, #0f172a 33.3%, #dc2626 33.3%, #dc2626 66.6%, #f59e0b 66.6%, #f59e0b 100%);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex justify-center">
+
+  <!-- Mobile App Shell -->
+  <div id="appShell" class="w-full max-w-lg h-[100dvh] h-screen bg-slate-50 flex flex-col relative shadow-xl overflow-hidden" style="height: 100dvh;">
+
+    <!-- Top German Accent Stripe -->
+    <div class="german-stripe w-full shrink-0"></div>
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 px-4 py-2.5 shrink-0 z-30 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center shadow-sm relative overflow-hidden shrink-0">
+          <div class="absolute bottom-0 left-0 right-0 h-1.5 flex">
+            <span class="flex-1 bg-slate-900"></span>
+            <span class="flex-1 bg-red-600"></span>
+            <span class="flex-1 bg-amber-400"></span>
+          </div>
+          <i data-lucide="mic" class="w-5 h-5 text-amber-400 mb-0.5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold text-slate-900 leading-tight flex items-center gap-1.5">
+            <span>أستاذ الألماني</span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 ltr">DE</span>
+          </h1>
+          <p id="headerStatus" class="text-[10px] text-slate-500 font-medium leading-tight truncate max-w-[165px]">تعلّم ونطق ومحادثة صوتية</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Quick Voice Gender Pill -->
+        <button id="quickVoiceBtn" type="button" title="تبديل صوت راجل / ست"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 transition text-xs font-bold text-slate-700 border border-slate-200">
+          <span id="quickVoiceEmoji">👩</span>
+          <span id="quickVoiceLabel">ست</span>
+        </button>
+        <button id="headerSettingsBtn" type="button" aria-label="الإعدادات"
+          class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 transition text-slate-700">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scroll Area -->
+    <main class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-4">
+
+      <!-- ===================================================== -->
+      <!-- TAB 1: FREE AI CONVERSATION (المحادثة الحرة)          -->
+      <!-- ===================================================== -->
+      <section id="tab-chat" class="fade-in flex flex-col pb-2">
+        <!-- API Status Notice Banner -->
+        <div id="apiNoticeBanner" class="mx-3 mt-3 p-3.5 rounded-2xl bg-gradient-to-l from-indigo-50 to-amber-50 border border-indigo-200/80 shadow-sm">
+          <div class="flex items-start gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1">
+              <h2 class="text-xs font-extrabold text-slate-900">فعّل المدرس الحر (مرة واحدة بس)</h2>
+              <p class="text-[11px] text-slate-600 leading-relaxed mt-0.5">
+                أضف كود تشغيل Google المجاني في الإعدادات عشان تتكلم بحرية عربي وألماني ويستخرج أخطاءك تلقائياً.
+                <span class="font-bold text-slate-800">أو ابدأ فوراً في تبويب «مواقف جاهزة» من غير أي كود!</span>
+              </p>
+              <div class="flex items-center gap-2 mt-2.5">
+                <button id="bannerGoSettingsBtn" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition shadow-sm">
+                  إضافة الكود الآن
+                </button>
+                <button id="bannerGoPracticeBtn" type="button"
+                  class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-bold transition">
+                  مواقف جاهزة بدون كود
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level & Quick Prompts Row -->
+        <div class="px-3 pt-3 pb-1 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-1 flex-1">
+            <button type="button" data-quick="Hallo! Wie geht es dir?"
+              class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-700 transition ltr">
+              Hallo! Wie geht's?
+            </button>
+            <button type="button" data-quick="ازاي أقول أنا عاوز أطلب قهوة بالألماني؟"
+              class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-700 transition">
+              إزاي أطلب قهوة؟
+            </button>
+            <button type="button" data-quick="Ich gehe zu der Schule."
+              class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:border-indigo-400 hover:text-indigo-700 transition ltr">
+              صححلي جملتي
+            </button>
+          </div>
+          <button id="clearChatBtn" type="button" title="مسح المحادثة"
+            class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Messages Container -->
+        <div id="chatMessages" class="flex-1 px-3 py-2 space-y-3 overflow-y-auto"></div>
+
+
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 2: ROADMAP & INSTANT PRACTICE (المسار — ISSEN Style) -->
+      <section id="tab-practice" class="hidden fade-in px-3 py-3 space-y-3">
+        <!-- Roadmap View -->
+        <div id="scenarioListView" class="space-y-3">
+          <!-- Unit Progress Header -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">الوحدة 1 • A1 – B1</span>
+                <h2 class="text-sm font-extrabold text-slate-900 mt-1">مسارك لتعلّم الألمانية</h2>
+              </div>
+              <span id="unitProgressText" class="text-xs font-extrabold text-indigo-600 ltr">0 / 6</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+              <div id="unitProgressBar" class="h-full bg-gradient-to-l from-red-500 to-amber-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Featured Active Lesson Card (ISSEN-inspired) -->
+          <div id="featuredLessonCard" class="bg-gradient-to-b from-white to-amber-50/40 border-2 border-indigo-200 rounded-3xl p-4 shadow-md space-y-3">
+            <!-- Tutor Persona Switcher Pill -->
+            <div class="flex items-center justify-between gap-2">
+              <button id="personaToggleBtn" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-extrabold text-slate-800 transition active:scale-95">
+                <span id="personaFlag">🇩🇪</span>
+                <span id="personaName">Clara (برلين)</span>
+                <i data-lucide="arrow-left-right" class="w-3 h-3 text-slate-500"></i>
+              </button>
+              <span id="featuredLessonLevel" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-amber-400 ltr">A1</span>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <span id="featuredLessonCode" class="px-2.5 py-1.5 rounded-xl bg-red-100 text-red-700 text-sm font-extrabold ltr shrink-0">1.1</span>
+              <div class="min-w-0">
+                <h3 id="featuredLessonTitle" class="text-base font-extrabold text-slate-900 leading-tight truncate"></h3>
+                <p id="featuredLessonDe" class="text-[11px] font-semibold text-slate-500 ltr truncate"></p>
+              </div>
+            </div>
+
+            <!-- Big Start Call CTA -->
+            <button id="startCallBtn" type="button"
+              class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-red-600 to-rose-500 hover:from-red-700 hover:to-rose-600 text-white text-sm font-extrabold shadow-lg shadow-red-200 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+              <i data-lucide="phone-call" class="w-4 h-4"></i>
+              <span>ابدأ المكالمة الآن</span>
+            </button>
+
+            <!-- Secondary Actions: Review Vocabulary & Different Lesson -->
+            <div class="grid grid-cols-2 gap-2">
+              <button id="openVocabBtn" type="button"
+                class="py-2.5 px-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-slate-800 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span id="vocabBtnLabel">مراجعة الكلمات (5)</span>
+              </button>
+              <button id="diffLessonBtn" type="button"
+                class="py-2.5 px-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                <i data-lucide="shuffle" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>درس آخر</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Roadmap Nodes List -->
+          <div id="scenarioCardsGrid" class="flex flex-col items-center gap-0 pt-1"></div>
+
+          <!-- Daily Motivation Stats Bar (Streak, Study Time, Card Reviews) -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm grid grid-cols-3 gap-2 text-center mt-2">
+            <div class="flex flex-col items-center">
+              <div class="flex items-center gap-1 text-base font-extrabold text-slate-900">
+                <span>🔥</span>
+                <span id="statStreak">1</span>
+              </div>
+              <span class="text-[10px] font-bold text-slate-500">أيام متتالية</span>
+            </div>
+            <div class="flex flex-col items-center border-x border-slate-100">
+              <div class="flex items-center gap-1 text-base font-extrabold text-indigo-700 ltr">
+                <span id="statStudyTime">0m</span>
+              </div>
+              <span class="text-[10px] font-bold text-slate-500">وقت المذاكرة</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <div class="flex items-center gap-1 text-base font-extrabold text-emerald-700">
+                <span id="statCardReviews">0</span>
+              </div>
+              <span class="text-[10px] font-bold text-slate-500">مراجعات الكروت</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Scenario Player View (Standard Drill Mode) -->
+        <div id="scenarioPlayerView" class="hidden space-y-3">
+          <div class="flex items-center justify-between bg-white border border-slate-200 rounded-2xl px-3 py-2.5">
+            <button id="backToScenariosBtn" type="button"
+              class="flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-indigo-600 transition">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              <span>المسار</span>
+            </button>
+            <div class="text-center">
+              <h3 id="activeScenarioTitle" class="text-xs font-extrabold text-slate-900"></h3>
+              <p id="activeScenarioProgress" class="text-[10px] text-slate-500 font-semibold"></p>
+            </div>
+            <span id="activeScenarioLevel" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 ltr">A1</span>
+          </div>
+
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="scenarioProgressBar" class="h-full bg-indigo-600 transition-all duration-300 rounded-full" style="width: 33%"></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full flex items-center gap-1">
+                <i data-lucide="user-round" class="w-3.5 h-3.5"></i>
+                <span id="playerPersonaLabel">Clara تقول:</span>
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button id="playPromptNormalBtn" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                  <span>اسمع</span>
+                </button>
+                <button id="playPromptSlowBtn" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200 active:scale-95 transition">
+                  بطيء
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p id="promptDeText" class="text-lg font-extrabold text-slate-900 ltr leading-snug"></p>
+              <p id="promptArPron" class="text-xs text-amber-700 font-semibold mt-1.5"></p>
+              <p id="promptArTrans" class="text-xs text-slate-600 mt-0.5"></p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">المطلوب منك تقول:</span>
+              <button id="toggleHintBtn" type="button"
+                class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 flex items-center gap-1 transition">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                <span>إخفاء/إظهار النص</span>
+              </button>
+            </div>
+
+            <p id="targetArGoal" class="text-xs font-bold text-slate-800"></p>
+
+            <div id="targetHintBox" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
+              <div class="flex items-start justify-between gap-2">
+                <p id="targetDeText" class="text-base font-extrabold text-emerald-950 ltr leading-snug flex-1"></p>
+                <button id="playTargetBtn" type="button"
+                  class="shrink-0 p-1.5 rounded-lg bg-emerald-600 text-white active:scale-95 transition" title="اسمع النطق الصحيح">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p id="targetArPron" class="text-xs font-semibold text-amber-800"></p>
+              <p id="targetIpa" class="text-[11px] text-slate-500 font-mono ltr"></p>
+            </div>
+
+            <div class="flex flex-col items-center gap-2.5 pt-1">
+              <button id="practiceMicBtn" type="button"
+                class="w-16 h-16 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-400 flex items-center justify-center shadow-lg transition active:scale-95">
+                <i data-lucide="mic" class="w-7 h-7"></i>
+              </button>
+              <p id="practiceMicLabel" class="text-[11px] font-bold text-slate-500">اضغط المايك وانطق الجملة بالألماني</p>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input id="practiceTypeInput" type="text" placeholder="أو اكتب ردك بالألماني هنا..."
+                class="flex-1 min-w-0 w-full h-10 px-3 rounded-xl bg-slate-100 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm ltr" />
+              <button id="practiceCheckBtn" type="button"
+                class="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition active:scale-95">
+                تحقق
+              </button>
+            </div>
+
+            <div id="practiceFeedback" class="hidden rounded-xl p-3 border space-y-2"></div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+              <button id="prevStepBtn" type="button"
+                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition disabled:opacity-40">
+                السابق
+              </button>
+              <button id="nextStepBtn" type="button"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                التالي ←
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- ===================================================== -->
+      <!-- TAB 3: MY MISTAKES NOTEBOOK (أخطائي)                  -->
+      <!-- ===================================================== -->
+      <section id="tab-mistakes" class="hidden fade-in px-3 py-3 space-y-3">
+        <!-- Stats Header Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">دفتر أخطائي</h2>
+              <p class="text-[11px] text-slate-500">كل غلطة تتسجل تلقائياً مع النطق والترجمة</p>
+            </div>
+            <button id="addDemoMistakesBtn" type="button"
+              class="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold transition border border-indigo-200">
+              + أمثلة للتجربة
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+              <div id="statTotalMistakes" class="text-lg font-extrabold text-slate-900">0</div>
+              <div class="text-[10px] font-bold text-slate-500">إجمالي الأخطاء</div>
+            </div>
+            <div class="rounded-xl bg-red-50 border border-red-200 p-2">
+              <div id="statPendingMistakes" class="text-lg font-extrabold text-red-600">0</div>
+              <div class="text-[10px] font-bold text-red-700">تحتاج مراجعة</div>
+            </div>
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">
+              <div id="statMasteredMistakes" class="text-lg font-extrabold text-emerald-600">0</div>
+              <div class="text-[10px] font-bold text-emerald-700">تم إتقانها</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="space-y-2">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
+            <input id="mistakeSearchInput" type="text" placeholder="ابحث في الأخطاء أو الترجمة..."
+              class="w-full h-10 pr-9 pl-3 rounded-xl bg-white border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs" />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+            <button type="button" data-mfilter="all" class="mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white">الكل</button>
+            <button type="button" data-mfilter="pending" class="mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">للمراجعة</button>
+            <button type="button" data-mfilter="mastered" class="mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">مُتقنة</button>
+            <button type="button" data-mfilter="Der/Die/Das" class="mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">Der/Die/Das</button>
+            <button type="button" data-mfilter="قواعد" class="mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">قواعد</button>
+            <button type="button" data-mfilter="نطق" class="mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">نطق</button>
+          </div>
+        </div>
+
+        <!-- Mistakes List -->
+        <div id="mistakesList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 4: SETTINGS & VOICES (الإعدادات والأصوات)         -->
+      <!-- ===================================================== -->
+      <section id="tab-settings" class="hidden fade-in px-3 py-3 pb-6 space-y-3">
+
+        <!-- Voice Selection Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3.5">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">اختيار الصوت الألماني</h2>
+              <p class="text-[11px] text-slate-500">اختار بين صوت راجل أو صوت ست وسرعة النطق</p>
+            </div>
+          </div>
+
+          <!-- Male / Female Selector -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="selectFemaleVoiceBtn" type="button"
+              class="p-3 rounded-2xl border-2 text-center transition active:scale-95">
+              <div class="text-2xl mb-1">👩</div>
+              <div class="text-xs font-extrabold">صوت ست</div>
+              <div class="text-[10px] opacity-75">واضح وناعم</div>
+            </button>
+            <button id="selectMaleVoiceBtn" type="button"
+              class="p-3 rounded-2xl border-2 text-center transition active:scale-95">
+              <div class="text-2xl mb-1">👨</div>
+              <div class="text-xs font-extrabold">صوت راجل</div>
+              <div class="text-[10px] opacity-75">عميق وهادئ</div>
+            </button>
+          </div>
+
+          <!-- Specific Device Voice Dropdown -->
+          <div>
+            <label for="deviceVoiceSelect" class="block text-[11px] font-bold text-slate-700 mb-1">
+              الأصوات الألمانية المثبتة على جهازك:
+            </label>
+            <select id="deviceVoiceSelect"
+              class="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:border-indigo-500 focus:outline-none">
+              <option value="auto">اختيار تلقائي ذكي (موصى به)</option>
+            </select>
+            <p id="voicesCountHint" class="text-[10px] text-slate-400 mt-1"></p>
+          </div>
+
+          <!-- Speed Slider -->
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-700 mb-1">
+              <span>سرعة الكلام</span>
+              <span id="speedValueLabel" class="font-mono text-indigo-600 ltr">0.95x</span>
+            </div>
+            <input id="speechSpeedSlider" type="range" min="0.6" max="1.2" step="0.05" value="0.95"
+              class="w-full accent-indigo-600 cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>بطيء للتعلم</span>
+              <span>عادي</span>
+              <span>سريع</span>
+            </div>
+          </div>
+
+          <!-- Auto Speak Toggle -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div>
+              <p class="text-xs font-bold text-slate-800">نطق ردود المدرس تلقائياً</p>
+              <p class="text-[10px] text-slate-500">يقرأ الرد الألماني فور وصوله</p>
+            </div>
+            <button id="autoSpeakToggle" type="button" role="switch" aria-checked="true"
+              class="w-12 h-7 rounded-full bg-indigo-600 relative transition p-1">
+              <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
+          <!-- Test Voice Button -->
+          <button id="testVoiceBtn" type="button"
+            class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>جرّب الصوت الألماني دلوقتي</span>
+          </button>
+        </div>
+
+        <!-- Gemini API Key Setup Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                <i data-lucide="key-round" class="w-4 h-4"></i>
+              </div>
+              <h2 class="text-sm font-extrabold text-slate-900">كود التشغيل</h2>
+            </div>
+            <button id="openApiLinkBtn" type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold hover:bg-indigo-100 transition active:scale-95">
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+              <span>جلب الكود</span>
+            </button>
+          </div>
+
+          <!-- API Key Input -->
+          <div class="space-y-2">
+            <div class="relative">
+              <input id="apiKeyInput" type="password" placeholder="AIza..."
+                class="w-full h-11 pr-3 pl-10 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-xs font-mono ltr" />
+              <button id="toggleApiKeyVisBtn" type="button" aria-label="إظهار أو إخفاء الكود"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="saveApiKeyBtn" type="button"
+                class="py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition active:scale-95">
+                حفظ الكود
+              </button>
+              <button id="testApiKeyBtn" type="button"
+                class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold transition active:scale-95">
+                اختبار الكود
+              </button>
+            </div>
+            <div id="apiTestStatus" class="hidden text-[11px] font-bold p-2.5 rounded-xl border"></div>
+          </div>
+
+          <!-- Level & Tutor Style -->
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+            <div>
+              <label for="levelSelect" class="block text-[11px] font-bold text-slate-700 mb-1">مستواك في الألماني</label>
+              <select id="levelSelect"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold focus:outline-none">
+                <option value="A1">A1 — مبتدئ</option>
+                <option value="A2">A2 — أساسي</option>
+                <option value="B1">B1 — متوسط</option>
+                <option value="B2">B2 — فوق المتوسط</option>
+              </select>
+            </div>
+            <div>
+              <label for="styleSelect" class="block text-[11px] font-bold text-slate-700 mb-1">أسلوب المدرس</label>
+              <select id="styleSelect"
+                class="w-full h-9 px-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold focus:outline-none">
+                <option value="friendly">صبور ومبسط</option>
+                <option value="strict">دقيق ومكثف</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Management Card -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+          <h2 class="text-xs font-extrabold text-slate-900">إدارة بياناتك</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportMistakesBtn" type="button"
+              class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>نسخ الأخطاء</span>
+            </button>
+            <button id="clearAllDataBtn" type="button"
+              class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold flex items-center justify-center gap-1 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>مسح الأخطاء</span>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 text-center">كل بياناتك والكود محفوظة على جهازك فقط</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Chat Input Bar (Stacked cleanly ABOVE Bottom Nav, zero overlap on any phone!) -->
+    <div id="chatInputBar" class="shrink-0 w-full bg-white border-t border-slate-200 px-3 py-2 z-30">
+      <!-- Recording Status Pill -->
+      <div id="chatRecIndicator" class="hidden mb-2 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between text-xs">
+        <div class="flex items-center gap-2 text-red-700 font-bold">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+          <span>جاري تسجيل صوتك... تكلّم عربي أو ألماني</span>
+        </div>
+        <span id="chatRecTimer" class="font-mono font-bold text-red-700 ltr">00:00</span>
+      </div>
+
+      <div class="flex items-center gap-2 w-full min-w-0">
+        <button id="chatMicBtn" type="button" aria-label="اضغط للتحدث"
+          class="w-10 h-10 rounded-full bg-slate-900 hover:bg-slate-800 text-amber-400 flex items-center justify-center shrink-0 shadow-md transition active:scale-95">
+          <i data-lucide="mic" id="chatMicIcon" class="w-4 h-4"></i>
+        </button>
+        <input id="nativeAudioInput" type="file" accept="audio/*" capture="microphone" class="hidden" />
+        <input id="chatTextInput" type="text" placeholder="اكتب بالعربي أو الألماني..."
+          class="flex-1 min-w-0 w-full h-10 px-3.5 rounded-2xl bg-slate-100 border border-slate-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm transition" />
+        <button id="chatSendBtn" type="button" aria-label="إرسال"
+          class="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm transition active:scale-95">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-[10px] text-center text-slate-400 mt-1">
+        اضغط الميكروفون للتسجيل، واضغط تاني للإرسال • يفهم عربي وألماني معاً
+      </p>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="shrink-0 w-full bg-white border-t border-slate-200 z-40 nav-safe">
+      <div class="grid grid-cols-4 h-16">
+        <button type="button" data-tab="chat" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 transition">
+          <i data-lucide="message-circle" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold">المحادثة</span>
+        </button>
+        <button type="button" data-tab="practice" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 transition">
+          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold">المسار</span>
+        </button>
+        <button type="button" data-tab="mistakes" class="nav-btn relative flex flex-col items-center justify-center gap-1 text-slate-400 transition">
+          <span class="relative">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+            <span id="navMistakesBadge" class="hidden absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
+          </span>
+          <span class="text-[10px] font-bold">أخطائي</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 transition">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold">الإعدادات</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- In-Page Confirmation Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-3 text-center fade-in">
+        <div class="w-11 h-11 rounded-full bg-red-100 text-red-600 mx-auto flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirmModalTitle" class="text-sm font-extrabold text-slate-900">تأكيد</h3>
+        <p id="confirmModalText" class="text-xs text-slate-600 leading-relaxed"></p>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button id="confirmModalCancel" type="button" class="py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">إلغاء</button>
+          <button id="confirmModalOk" type="button" class="py-2 rounded-xl bg-red-600 text-white text-xs font-bold">تأكيد</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Re-Practice Mistake Modal -->
+    <div id="retryMistakeModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">تدرّب على النطق الصحيح</h3>
+          <button id="closeRetryModalBtn" type="button" class="p-1 text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+          <p id="retryCorrectDe" class="text-base font-extrabold text-emerald-950 ltr"></p>
+          <p id="retryPronAr" class="text-xs font-semibold text-amber-800"></p>
+          <p id="retryTransAr" class="text-xs text-slate-600"></p>
+        </div>
+        <div class="flex items-center justify-center gap-3">
+          <button id="retryListenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold flex items-center gap-1.5 border border-slate-200">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span>اسمع</span>
+          </button>
+          <button id="retryListenSlowBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200">
+            بطيء
+          </button>
+        </div>
+        <div class="flex flex-col items-center gap-2 pt-1">
+          <button id="retryMicBtn" type="button" class="w-14 h-14 rounded-full bg-slate-900 text-amber-400 flex items-center justify-center shadow-lg transition active:scale-95">
+            <i data-lucide="mic" class="w-6 h-6"></i>
+          </button>
+          <p id="retryStatusText" class="text-[11px] font-bold text-slate-500 text-center">اضغط المايك وانطق الجملة الصحيحة</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Key Link Modal (Works inside previews & APKs) -->
+    <div id="apiLinkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-3 text-center fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-900">رابط كود التشغيل المجاني</h3>
+          <button id="closeApiLinkModalBtn" type="button" class="p-1 text-slate-400 hover:text-slate-700">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-mono text-indigo-700 break-all ltr select-all">
+          https://aistudio.google.com/app/apikey
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="copyApiUrlBtn" type="button" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold active:scale-95 transition">
+            نسخ الرابط
+          </button>
+          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer"
+            class="py-2.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center justify-center">
+            فتح الموقع
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Voice Call Modal (ISSEN-inspired "Start Call" Screen) -->
+    <div id="callModal" class="hidden fixed inset-0 z-50 bg-slate-950 text-white flex flex-col justify-between p-5 max-w-lg mx-auto">
+      <div class="flex items-center justify-between">
+        <span id="callLessonBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-white/10 text-amber-300 ltr">1.1</span>
+        <div class="flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400 ltr">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="callTimer">00:00</span>
+        </div>
+        <button id="callSwitchToTextBtn" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white">
+          وضع الكتابة
+        </button>
+      </div>
+
+      <div class="flex-1 flex flex-col items-center justify-center text-center space-y-5 my-4">
+        <div id="callAvatarRing" class="w-28 h-28 rounded-full bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 p-1 shadow-2xl">
+          <div class="w-full h-full rounded-full bg-slate-900 flex flex-col items-center justify-center">
+            <span id="callAvatarEmoji" class="text-4xl">👩</span>
+            <span id="callPersonaName" class="text-[10px] font-extrabold text-amber-300 mt-0.5">Clara</span>
+          </div>
+        </div>
+        <div>
+          <p id="callStatusLabel" class="text-xs font-bold text-slate-400">مكالمة صوتية نشطة • استمع وجاوب</p>
+          <p id="callPromptDe" class="text-xl font-extrabold text-white ltr mt-3 px-2 leading-snug"></p>
+          <p id="callPromptAr" class="text-xs text-amber-300 mt-1.5 font-semibold"></p>
+        </div>
+
+        <div id="callHintBox" class="w-full max-w-xs p-3 rounded-2xl bg-white/10 border border-white/15 space-y-1">
+          <p class="text-[10px] text-emerald-300 font-bold" id="callGoalAr"></p>
+          <p class="text-sm font-extrabold text-white ltr" id="callTargetDe"></p>
+          <p class="text-[11px] text-slate-300" id="callTargetPron"></p>
+        </div>
+
+        <div id="callFeedback" class="hidden w-full max-w-xs p-2.5 rounded-xl text-xs font-bold"></div>
+      </div>
+
+      <div class="flex items-center justify-center gap-5 pb-4">
+        <button id="callReplayBtn" type="button" title="إعادة الاستماع"
+          class="w-13 h-13 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-95">
+          <i data-lucide="volume-2" class="w-5 h-5"></i>
+        </button>
+        <button id="callMicBtn" type="button" title="تحدّث"
+          class="w-20 h-20 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95">
+          <i data-lucide="mic" class="w-8 h-8"></i>
+        </button>
+        <button id="callNextBtn" type="button" title="الجملة التالية"
+          class="w-12 h-12 rounded-full bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center text-white transition active:scale-95">
+          <i data-lucide="skip-back" class="w-5 h-5"></i>
+        </button>
+        <button id="callEndBtn" type="button" title="إنهاء المكالمة"
+          class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center text-white transition active:scale-95">
+          <i data-lucide="phone-off" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Vocabulary Flashcards Modal -->
+    <div id="vocabModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 fade-in">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900" id="vocabModalTitle">مراجعة الكلمات</h3>
+            <p class="text-[10px] font-bold text-slate-500" id="vocabProgressLabel">كارت 1 من 5</p>
+          </div>
+          <button id="closeVocabModalBtn" type="button" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Flippable Card -->
+        <button id="flashcardBtn" type="button"
+          class="w-full min-h-[190px] rounded-2xl border-2 border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-5 flex flex-col items-center justify-center text-center shadow-sm transition active:scale-[0.98] space-y-2">
+          <span id="fcArticleBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 ltr">der</span>
+          <p id="fcFrontDe" class="text-2xl font-extrabold text-slate-900 ltr"></p>
+          <div id="fcBackWrap" class="hidden space-y-1.5 pt-2 border-t border-indigo-200/70 w-full">
+            <p id="fcBackAr" class="text-base font-extrabold text-indigo-800"></p>
+            <p id="fcBackPron" class="text-xs font-bold text-amber-700"></p>
+          </div>
+          <p id="fcTapHint" class="text-[10px] font-bold text-slate-400 pt-1">اضغط على الكارت لإظهار المعنى والنطق</p>
+        </button>
+
+        <div class="flex items-center justify-center gap-2">
+          <button id="fcSpeakBtn" type="button"
+            class="flex-1 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-bold flex items-center justify-center gap-1.5">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span>اسمع النطق</span>
+          </button>
+          <button id="fcSpeakSlowBtn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">
+            بطيء
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="fcAgainBtn" type="button"
+            class="py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-extrabold transition">
+            ↻ هراجعها تاني
+          </button>
+          <button id="fcKnowBtn" type="button"
+            class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+            ✓ عرفتها
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold shadow-xl transition max-w-[90%] text-center"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STORAGE HELPERS (Sandbox Safe)
+    // =========================================================================
+    const STORAGE_KEY = 'deutsch_meister_state_v1';
+    function safeLoad() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function safeSave(obj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {
+        // Ignore storage quota or sandbox errors
+      }
+    }
+
+    // =========================================================================
+    // SCENARIOS DATA (Accurate German A1-B1, works immediately with zero key)
+    // =========================================================================
+    const SCENARIOS = [
+      {
+        id: 'intro',
+        title: 'التعارف وتقديم النفس',
+        deTitle: 'Sich vorstellen',
+        level: 'A1',
+        emoji: '👋',
+        color: 'from-blue-500 to-indigo-600',
+        steps: [
+          {
+            promptDe: 'Hallo! Wie heißt du und woher kommst du?',
+            promptPron: 'هالو! في هايست دو أوند فوهير كومست دو؟',
+            promptAr: 'أهلاً! ما اسمك ومن أين أتيت؟',
+            goalAr: 'عرّف نفسك وقول إنك من مصر.',
+            targetDe: 'Hallo! Ich heiße Ahmed und ich komme aus Ägypten.',
+            targetPron: 'هالو! إيش هايسه أحمد أوند إيش كومه أوس إيجيبتِن.',
+            targetIpa: '/ˈhaloː | ɪç ˈhaɪ̯sə ˈaːxmɛt ʊnt ɪç ˈkɔmə aʊ̯s ɛˈɡʏptn̩/',
+            noteAr: 'الفعل يأتي دائماً في المركز الثاني: Ich heiße / ich komme'
+          },
+          {
+            promptDe: 'Schön, dich kennenzulernen! Wie geht es dir heute?',
+            promptPron: 'شون، ديش كينن تسو ليرنن! في جيت إس دير هويته؟',
+            promptAr: 'سعدت بالتعرف عليك! كيف حالك اليوم؟',
+            goalAr: 'رد وقول إنك بخير جداً واسأله عن حاله.',
+            targetDe: 'Danke, mir geht es sehr gut. Und wie geht es dir?',
+            targetPron: 'دانكه، مير جيت إس زير جوت. أوند في جيت إس دير؟',
+            targetIpa: '/ˈdaŋkə | miːɐ̯ ɡeːt ɛs zeːɐ̯ ɡuːt | ʊnt viː ɡeːt ɛs diːɐ̯/',
+            noteAr: 'نقول mir geht es gut وليس ich bin gut لوصف الحال.'
+          },
+          {
+            promptDe: 'Mir geht es auch gut! Warum lernst du Deutsch?',
+            promptPron: 'مير جيت إس أوخ جوت! فاروم ليرنست دو دويتش؟',
+            promptAr: 'أنا بخير أيضاً! لماذا تتعلم الألمانية؟',
+            goalAr: 'قول إنك تتعلم الألمانية من أجل العمل.',
+            targetDe: 'Ich lerne Deutsch für die Arbeit.',
+            targetPron: 'إيش ليرنه دويتش فور دي أربايت.',
+            targetIpa: '/ɪç ˈlɛʁnə dɔɪ̯tʃ fyːɐ̯ diː ˈaʁbaɪ̯t/',
+            noteAr: 'حرف الجر für يأخذ حالة Akkusativ وكلمة Arbeit مؤنثة (die Arbeit).'
+          }
+        ]
+      },
+      {
+        id: 'cafe',
+        title: 'في المقهى والمطعم',
+        deTitle: 'Im Café & Restaurant',
+        level: 'A1',
+        emoji: '☕',
+        color: 'from-amber-500 to-orange-600',
+        steps: [
+          {
+            promptDe: 'Guten Tag! Was möchten Sie trinken?',
+            promptPron: 'جوتِن تاج! فاس موشتِن زي ترينكِن؟',
+            promptAr: 'نهارك سعيد! ماذا تود أن تشرب؟',
+            goalAr: 'اطلب قهوة وكوب ماء بأدب.',
+            targetDe: 'Ich möchte bitte einen Kaffee und ein Wasser.',
+            targetPron: 'إيش موشته بيته أينِن كافيه أوند أين فاسَر.',
+            targetIpa: '/ɪç ˈmœçtə ˈbɪtə ˈaɪ̯nən ˈkafe ʊnt aɪ̯n ˈvasɐ/',
+            noteAr: 'كلمة Kaffee مذكر (der) ففي المفعول Akkusativ تصبح einen Kaffee.'
+          },
+          {
+            promptDe: 'Möchten Sie auch etwas essen?',
+            promptPron: 'موشتِن زي أوخ إتفاس إسِن؟',
+            promptAr: 'هل تود أن تأكل شيئاً أيضاً؟',
+            goalAr: 'قول: نعم، قطعة كعك من فضلك.',
+            targetDe: 'Ja, ein Stück Kuchen, bitte.',
+            targetPron: 'يا، أين شتوك كوخِن، بيته.',
+            targetIpa: '/jaː | aɪ̯n ʃtʏk ˈkuːxn̩ | ˈbɪtə/',
+            noteAr: 'كلمة Stück محايدة (das Stück) فتأخذ ein.'
+          },
+          {
+            promptDe: 'Hat es Ihnen geschmeckt? Zahlen Sie zusammen?',
+            promptPron: 'هات إس إينِن جيشميكت؟ تسالِن زي تسوزامِن؟',
+            promptAr: 'هل أعجبك الطعام؟ هل تدفع الحساب؟',
+            goalAr: 'اطلب الفاتورة بأدب.',
+            targetDe: 'Die Rechnung, bitte. Es hat sehr gut geschmeckt.',
+            targetPron: 'دي ريشنونج، بيته. إس هات زير جوت جيشميكت.',
+            targetIpa: '/diː ˈʁɛçnʊŋ | ˈbɪtə | ɛs hat zeːɐ̯ ɡuːt ɡəˈʃmɛkt/',
+            noteAr: 'الفاتورة مؤنثة: die Rechnung.'
+          }
+        ]
+      },
+      {
+        id: 'shopping',
+        title: 'في السوق والتسوق',
+        deTitle: 'Beim Einkaufen',
+        level: 'A2',
+        emoji: '🛍️',
+        color: 'from-emerald-500 to-teal-600',
+        steps: [
+          {
+            promptDe: 'Kann ich Ihnen helfen? Suchen Sie etwas Bestimmtes?',
+            promptPron: 'كان إيش إينِن هيلفِن؟ زوخِن زي إتفاس بيشتيمتِس؟',
+            promptAr: 'هل يمكنني مساعدتك؟ هل تبحث عن شيء محدد؟',
+            goalAr: 'قول إنك تبحث عن جاكيت أسود.',
+            targetDe: 'Ja, ich suche eine schwarze Jacke.',
+            targetPron: 'يا، إيش زوخه أينه شفارتسه ياكه.',
+            targetIpa: '/jaː | ɪç ˈzuːxə ˈaɪ̯nə ˈʃvaʁtsə ˈjakə/',
+            noteAr: 'كلمة Jacke مؤنثة (die Jacke) لذلك نضيف e في نهاية الصفة: schwarze.'
+          },
+          {
+            promptDe: 'Welche Größe brauchen Sie?',
+            promptPron: 'فيلشه جروسه براوخِن زي؟',
+            promptAr: 'أي مقاس تحتاج؟',
+            goalAr: 'قول إنك تحتاج مقاس L وهل يمكنك قياسه.',
+            targetDe: 'Ich brauche Größe L. Kann ich sie anprobieren?',
+            targetPron: 'إيش براوخه جروسه إل. كان إيش زي أنبروبيرِن؟',
+            targetIpa: '/ɪç ˈbʁaʊ̯xə ˈɡʁøːsə ɛl | kan ɪç ziː ˈanpʁoˌbiːʁən/',
+            noteAr: 'الفعل anprobieren منفصل، فيأتي كاملاً في آخر الجملة مع kann.'
+          },
+          {
+            promptDe: 'Die Jacke kostet fünfzig Euro. Zahlen Sie bar oder mit Karte?',
+            promptPron: 'دي ياكه كوستِت فونفتسيش أويرو. تسالِن زي بار أودر ميت كارته؟',
+            promptAr: 'الجاكيت سعره خمسون يورو. هل تدفع نقداً أم بالبطاقة؟',
+            goalAr: 'قول إنك ستدفع بالبطاقة.',
+            targetDe: 'Ich bezahle gern mit Karte.',
+            targetPron: 'إيش بيتساله جيرن ميت كارته.',
+            targetIpa: '/ɪç bəˈtsaːlə ɡɛʁn mɪt ˈkaʁtə/',
+            noteAr: 'حرف الجر mit يأتي دائماً مع حالة Dativ.'
+          }
+        ]
+      },
+      {
+        id: 'travel',
+        title: 'المواصلات والسفر',
+        deTitle: 'Unterwegs & Bahnhof',
+        level: 'A2',
+        emoji: '🚉',
+        color: 'from-cyan-500 to-sky-600',
+        steps: [
+          {
+            promptDe: 'Entschuldigung, suchen Sie den Bahnhof?',
+            promptPron: 'إنتشولديجونج، زوخِن زي دين بانهوف؟',
+            promptAr: 'معذرة، هل تبحث عن محطة القطار؟',
+            goalAr: 'اسأل عن طريق الوصول إلى المحطة الرئيسية.',
+            targetDe: 'Ja, wie komme ich zum Hauptbahnhof?',
+            targetPron: 'يا، في كومه إيش تسوم هاوبتبانهوف؟',
+            targetIpa: '/jaː | viː ˈkɔmə ɪç tsʊm ˈhaʊ̯ptbaːnˌhoːf/',
+            noteAr: 'zum هي اختصار zu dem لأن Hauptbahnhof مذكر (der).'
+          },
+          {
+            promptDe: 'Sie müssen hier geradeaus gehen und dann links abbiegen.',
+            promptPron: 'زي موسِن هير جيراده أوس جيهِن أوند دان لينكس أبيجِن.',
+            promptAr: 'يجب أن تمشي للأمام ثم تنعطف يساراً.',
+            goalAr: 'اسأل كم تستغرق المسافة مشياً.',
+            targetDe: 'Wie lange dauert es zu Fuß?',
+            targetPron: 'في لانجه داورت إس تسو فوس؟',
+            targetIpa: '/viː ˈlaŋə ˈdaʊ̯ɐt ɛs tsuː fuːs/',
+            noteAr: 'التعبير الثابت لـ "مشياً على الأقدام" هو: zu Fuß.'
+          },
+          {
+            promptDe: 'Es dauert ungefähr zehn Minuten.',
+            promptPron: 'إس داورت أونجيفير تسين مينوتِن.',
+            promptAr: 'يستغرق حوالي عشر دقائق.',
+            goalAr: 'اشكره على المساعدة.',
+            targetDe: 'Vielen Dank für Ihre Hilfe!',
+            targetPron: 'فيلِن دانك فور إيره هيلفه!',
+            targetIpa: '/ˈfiːlən daŋk fyːɐ̯ ˈiːʁə ˈhɪlfə/',
+            noteAr: 'صيغة احترام رسمية: Ihre Hilfe بحرف I كبير.'
+          }
+        ]
+      },
+      {
+        id: 'doctor',
+        title: 'عند الطبيب',
+        deTitle: 'Beim Arzt',
+        level: 'B1',
+        emoji: '🏥',
+        color: 'from-rose-500 to-red-600',
+        steps: [
+          {
+            promptDe: 'Guten Tag! Was fehlt Ihnen denn?',
+            promptPron: 'جوتِن تاج! فاس فيلت إينِن دين؟',
+            promptAr: 'نهارك سعيد! مما تشكو؟',
+            goalAr: 'قول إن عندك صداع وحرارة منذ يومين.',
+            targetDe: 'Ich habe seit zwei Tagen Kopfschmerzen und Fieber.',
+            targetPron: 'إيش هابه زايت تسفاي تاجِن كوبفشميرتسِن أوند فيبر.',
+            targetIpa: '/ɪç ˈhaːbə zaɪ̯t tsvaɪ̯ ˈtaːɡn̩ ˈkɔpfʃmɛʁtsn̩ ʊnt ˈfiːbɐ/',
+            noteAr: 'seit تأخذ حالة Dativ لذلك نضيف n في آخر Tagen.'
+          },
+          {
+            promptDe: 'Haben Sie schon Medikamente genommen?',
+            promptPron: 'هابِن زي شون ميديكامينته جينومِن؟',
+            promptAr: 'هل تناولت أدوية بالفعل؟',
+            goalAr: 'قول: لا، لم آخذ أي دواء بعد.',
+            targetDe: 'Nein, ich habe noch keine Medikamente genommen.',
+            targetPron: 'ناين، إيش هابه نوخ كاينه ميديكامينته جينومِن.',
+            targetIpa: '/naɪ̯n | ɪç ˈhaːbə nɔx ˈkaɪ̯nə medikaˈmɛntə ɡəˈnɔmən/',
+            noteAr: 'الزمن الماضي Perfekt: فعل haben في المركز الثاني و genommen في آخر الجملة.'
+          },
+          {
+            promptDe: 'Ich schreibe Ihnen ein Rezept. Trinken Sie viel Tee und ruhen Sie sich aus.',
+            promptPron: 'إيش شرايبه إينِن أين ريتسيبت. ترينكِن زي فيل تيه أوند روهِن زي زيش أوس.',
+            promptAr: 'سأكتب لك وصفة طبية. اشرب الكثير من الشاي واسترح.',
+            goalAr: 'اشكره واسأل عن موعد المراجعة القادمة.',
+            targetDe: 'Danke, Herr Doktor. Wann soll ich wiederkommen?',
+            targetPron: 'دانكه، هير دكتور. فان زول إيش فيدركومِن؟',
+            targetIpa: '/ˈdaŋkə | hɛʁ ˈdɔktoːɐ̯ | van zɔl ɪç ˈviːdɐkɔmən/',
+            noteAr: 'الفعل wiederkommen يأتي في آخر السؤال مع soll.'
+          }
+        ]
+      },
+      {
+        id: 'work',
+        title: 'في العمل والاجتماعات',
+        deTitle: 'Bei der Arbeit',
+        level: 'B1',
+        emoji: '💼',
+        color: 'from-slate-700 to-slate-900',
+        steps: [
+          {
+            promptDe: 'Haben Sie heute Zeit für ein kurzes Gespräch?',
+            promptPron: 'هابِن زي هويته تسايت فور أين كورتسِس جيشبريش؟',
+            promptAr: 'هل لديك وقت اليوم لمحادثة قصيرة؟',
+            goalAr: 'قول: نعم، الساعة الثانية مناسبة لي.',
+            targetDe: 'Ja, um vierzehn Uhr passt es mir gut.',
+            targetPron: 'يا، أوم فيرتسين أور باست إس مير جوت.',
+            targetIpa: '/jaː | ʊm ˈfɪʁtseːn uːɐ̯ past ɛs miːɐ̯ ɡuːt/',
+            noteAr: 'مع الساعات نستخدم حرف الجر um دائماً: um 14 Uhr.'
+          },
+          {
+            promptDe: 'Können Sie mir das Dokument bis morgen schicken?',
+            promptPron: 'كونِن زي مير داس دوكومينت بيس مورجِن شيكِن؟',
+            promptAr: 'هل يمكنك إرسال المستند لي قبل الغد؟',
+            goalAr: 'قول: بالطبع، سأرسله لك في المساء.',
+            targetDe: 'Natürlich, ich schicke es Ihnen heute Abend.',
+            targetPron: 'ناتورليش، إيش شيكه إس إينِن هويته أبِند.',
+            targetIpa: '/naˈtyːʁlɪç | ɪç ˈʃɪkə ɛs ˈiːnən ˈhɔɪ̯tə ˈaːbn̩t/',
+            noteAr: 'المفعول غير العاقل (es) يأتي قبل المفعول العاقل (Ihnen).'
+          },
+          {
+            promptDe: 'Super, vielen Dank für Ihre schnelle Antwort!',
+            promptPron: 'زوبر، فيلِن دانك فور إيره شنيله أنتـفورت!',
+            promptAr: 'ممتاز، شكراً جزيلاً على ردك السريع!',
+            goalAr: 'رد بأدب: على الرحب والسعة.',
+            targetDe: 'Sehr gerne! Bis später.',
+            targetPron: 'زير جيرنه! بيس شبيتر.',
+            targetIpa: '/zeːɐ̯ ˈɡɛʁnə | bɪs ˈʃpɛːtɐ/',
+            noteAr: 'تعبير مهني أنيق جداً: Sehr gerne!'
+          }
+        ]
+      }
+    ];
+
+    const DEMO_MISTAKES = [
+      {
+        id: 'demo_1',
+        wrong: 'Ich gehe zu der Schule.',
+        correct: 'Ich gehe zur Schule.',
+        category: 'Der/Die/Das',
+        translationAr: 'أنا أذهب إلى المدرسة.',
+        pronunciationAr: 'إيش جيهه تسور شوله.',
+        ipa: '/ɪç ˈɡeːə tsuːɐ̯ ˈʃuːlə/',
+        explanationAr: 'حرف الجر zu مع أداة المؤنث der في حالة Dativ يندمجان معاً ليصبحا zur.',
+        source: 'مثال تجريبي',
+        mastered: false,
+        createdAt: Date.now() - 86400000
+      },
+      {
+        id: 'demo_2',
+        wrong: 'Ich bin gut, danke.',
+        correct: 'Mir geht es gut, danke.',
+        category: 'قواعد',
+        translationAr: 'أنا بخير، شكراً.',
+        pronunciationAr: 'مير جيت إس جوت، دانكه.',
+        ipa: '/miːɐ̯ ɡeːt ɛs ɡuːt | ˈdaŋkə/',
+        explanationAr: 'بالألمانية لا نقول "ich bin gut" للسؤال عن الحال، بل نستخدم "mir geht es gut" (الأحوال تمضي معي جيداً).',
+        source: 'مثال تجريبي',
+        mastered: false,
+        createdAt: Date.now() - 43200000
+      },
+      {
+        id: 'demo_3',
+        wrong: 'Ich möchte ein Kaffee.',
+        correct: 'Ich möchte einen Kaffee.',
+        category: 'Der/Die/Das',
+        translationAr: 'أريد قهوة من فضلك.',
+        pronunciationAr: 'إيش موشته أينِن كافيه.',
+        ipa: '/ɪç ˈmœçtə ˈaɪ̯nən ˈkafe/',
+        explanationAr: 'كلمة Kaffee مذكر (der Kaffee)، وبعد möchte تكون مفعولاً به (Akkusativ) فتتحول أداة النكرة من ein إلى einen.',
+        source: 'مثال تجريبي',
+        mastered: true,
+        createdAt: Date.now() - 10000000
+      }
+    ];
+
+    // =========================================================================
+    // APP STATE
+    // =========================================================================
+
+    const LESSON_META = {
+      intro: { code: '1.1', vocab: [
+        { art: '—', de: 'Hallo!', ar: 'أهلاً / مرحباً', pron: 'هالو' },
+        { art: '—', de: 'heißen', ar: 'يُسمّى', pron: 'هايسِن' },
+        { art: '—', de: 'kommen aus', ar: 'يأتي من', pron: 'كومِن أوس' },
+        { art: 'die', de: 'die Arbeit', ar: 'العمل', pron: 'دي أربايت' },
+        { art: '—', de: 'sehr gut', ar: 'بخير جداً', pron: 'زير جوت' }
+      ]},
+      cafe: { code: '1.2', vocab: [
+        { art: 'der', de: 'der Kaffee', ar: 'القهوة', pron: 'دير كافيه' },
+        { art: 'das', de: 'das Wasser', ar: 'الماء', pron: 'داس فاسَر' },
+        { art: 'der', de: 'der Kuchen', ar: 'الكعك', pron: 'دير كوخِن' },
+        { art: 'die', de: 'die Rechnung', ar: 'الفاتورة', pron: 'دي ريشنونج' },
+        { art: '—', de: 'Ich möchte', ar: 'أودّ / أريد بأدب', pron: 'إيش موشته' }
+      ]},
+      shopping: { code: '1.3', vocab: [
+        { art: 'die', de: 'die Jacke', ar: 'الجاكيت', pron: 'دي ياكه' },
+        { art: 'die', de: 'die Größe', ar: 'المقاس', pron: 'دي جروسه' },
+        { art: '—', de: 'anprobieren', ar: 'يجرّب / يقيس', pron: 'أنبروبيرِن' },
+        { art: '—', de: 'bar zahlen', ar: 'يدفع نقداً', pron: 'بار تسالِن' },
+        { art: 'die', de: 'die Karte', ar: 'البطاقة البنكية', pron: 'دي كارته' }
+      ]},
+      travel: { code: '1.4', vocab: [
+        { art: 'der', de: 'der Hauptbahnhof', ar: 'المحطة الرئيسية', pron: 'دير هاوبتبانهوف' },
+        { art: '—', de: 'geradeaus', ar: 'مباشرة للأمام', pron: 'جيراده أوس' },
+        { art: '—', de: 'links abbiegen', ar: 'ينعطف يساراً', pron: 'لينكس أبيجِن' },
+        { art: '—', de: 'zu Fuß', ar: 'مشياً على الأقدام', pron: 'تسو فوس' },
+        { art: 'die', de: 'die Hilfe', ar: 'المساعدة', pron: 'دي هيلفه' }
+      ]},
+      doctor: { code: '1.5', vocab: [
+        { art: 'die', de: 'die Kopfschmerzen', ar: 'الصداع', pron: 'دي كوبفشميرتسِن' },
+        { art: 'das', de: 'das Fieber', ar: 'الحرارة / الحمّى', pron: 'داس فيبر' },
+        { art: 'das', de: 'das Medikament', ar: 'الدواء', pron: 'داس ميديكامينت' },
+        { art: 'das', de: 'das Rezept', ar: 'الوصفة الطبية', pron: 'داس ريتسيبت' },
+        { art: '—', de: 'sich ausruhen', ar: 'يستريح', pron: 'زيش أوسروهِن' }
+      ]},
+      work: { code: '1.6', vocab: [
+        { art: 'das', de: 'das Gespräch', ar: 'المحادثة / الاجتماع', pron: 'داس جيشبريش' },
+        { art: 'das', de: 'das Dokument', ar: 'المستند', pron: 'داس دوكومينت' },
+        { art: '—', de: 'schicken', ar: 'يرسل', pron: 'شيكِن' },
+        { art: 'die', de: 'die Antwort', ar: 'الإجابة / الرد', pron: 'دي أنتـفورت' },
+        { art: '—', de: 'Sehr gerne!', ar: 'على الرحب والسعة', pron: 'زير جيرنه' }
+      ]}
+    };
+
+    const PERSONAS = {
+      female: { name: 'Clara (برلين)', short: 'Clara', emoji: '👩', city: 'Berlin' },
+      male: { name: 'Lukas (ميونخ)', short: 'Lukas', emoji: '👨', city: 'München' }
+    };
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function updateStreakAndStats() {
+      const today = getTodayKey();
+      if (state.lastActiveDate !== today) {
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
+        const yKey = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+        state.streakDays = state.lastActiveDate === yKey ? (state.streakDays || 1) + 1 : 1;
+        state.lastActiveDate = today;
+        persistState();
+      }
+      const elS = document.getElementById('statStreak');
+      const elT = document.getElementById('statStudyTime');
+      const elR = document.getElementById('statCardReviews');
+      if (elS) elS.textContent = String(state.streakDays || 1);
+      if (elT) {
+        const mins = Math.floor((state.studySeconds || 0) / 60);
+        elT.textContent = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+      }
+      if (elR) elR.textContent = String(state.cardReviews || 0);
+    }
+
+    function updatePersonaUI() {
+      const p = PERSONAS[state.voiceGender] || PERSONAS.female;
+      const pName = document.getElementById('personaName');
+      const pLbl = document.getElementById('playerPersonaLabel');
+      const cEmoji = document.getElementById('callAvatarEmoji');
+      const cName = document.getElementById('callPersonaName');
+      if (pName) pName.textContent = p.name;
+      if (pLbl) pLbl.textContent = `${p.short} تقول:`;
+      if (cEmoji) cEmoji.textContent = p.emoji;
+      if (cName) cName.textContent = p.short;
+    }
+
+    const saved = safeLoad() || {};
+    const state = {
+      activeTab: 'chat',
+      apiKey: saved.apiKey || '',
+      level: saved.level || 'A1',
+      style: saved.style || 'friendly',
+      voiceGender: saved.voiceGender || 'female', // 'female' | 'male'
+      selectedVoiceURI: saved.selectedVoiceURI || 'auto',
+      speechRate: typeof saved.speechRate === 'number' ? saved.speechRate : 0.95,
+      autoSpeak: saved.autoSpeak !== undefined ? saved.autoSpeak : true,
+      mistakes: Array.isArray(saved.mistakes) ? saved.mistakes : [],
+      messages: Array.isArray(saved.messages) && saved.messages.length ? saved.messages : [
+        {
+          id: 'welcome_1',
+          role: 'tutor',
+          replyDe: 'Hallo! Ich bin dein Deutschlehrer. Sprich mit mir auf Deutsch oder Arabisch!',
+          replyAr: 'أهلاً بيك! أنا مدرس الألماني بتاعك. تقدر تتكلم معايا عربي أو ألماني أو الاتنين سوا، وهصححلك أي غلطة وأحفظها في تبويب «أخطائي».',
+          pronunciationAr: 'هالو! إيش بين داين دويتشليرر. شبريش ميت مير أوف دويتش أودر أرابيش!',
+          ipa: '/ˈhaloː | ɪç bɪn daɪ̯n ˈdɔɪ̯tʃleːʁɐ/',
+          errors: [],
+          timestamp: Date.now()
+        }
+      ],
+      mistakeFilter: 'all',
+      mistakeSearch: '',
+      activeScenarioId: null,
+      activeStepIdx: 0,
+      hintVisible: true,
+      availableDeVoices: [],
+      completedLessons: Array.isArray(saved.completedLessons) ? saved.completedLessons : [],
+      unlockedLessons: Array.isArray(saved.unlockedLessons) && saved.unlockedLessons.length ? saved.unlockedLessons : ['intro'],
+      featuredLessonId: saved.featuredLessonId || 'intro',
+      streakDays: typeof saved.streakDays === 'number' ? saved.streakDays : 1,
+      lastActiveDate: saved.lastActiveDate || getTodayKey(),
+      studySeconds: typeof saved.studySeconds === 'number' ? saved.studySeconds : 0,
+      cardReviews: typeof saved.cardReviews === 'number' ? saved.cardReviews : 0
+    };
+
+    function persistState() {
+      safeSave({
+        apiKey: state.apiKey,
+        level: state.level,
+        style: state.style,
+        voiceGender: state.voiceGender,
+        selectedVoiceURI: state.selectedVoiceURI,
+        speechRate: state.speechRate,
+        autoSpeak: state.autoSpeak,
+        mistakes: state.mistakes,
+        messages: state.messages.slice(-40),
+        completedLessons: state.completedLessons,
+        unlockedLessons: state.unlockedLessons,
+        featuredLessonId: state.featuredLessonId,
+        streakDays: state.streakDays,
+        lastActiveDate: state.lastActiveDate,
+        studySeconds: state.studySeconds,
+        cardReviews: state.cardReviews
+      });
+    }
+
+    // =========================================================================
+    // UI HELPERS (Toast & In-Page Confirm Modal)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, text, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalText').textContent = text;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    document.getElementById('confirmModalCancel').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('confirmModalOk').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // SPEECH SYNTHESIS (Multi-Voice German Male / Female)
+    // =========================================================================
+    const MALE_HINTS = ['stefan', 'markus', 'michael', 'hans', 'conrad', 'killian', 'kasper', 'florian', 'lukas', 'david', 'daniel', 'male', 'mann', 'deu-m', 'gdm', 'männlich'];
+    const FEMALE_HINTS = ['katja', 'hedda', 'vicki', 'anna', 'petra', 'marlene', 'amala', 'klarissa', 'maja', 'julia', 'female', 'frau', 'weiblich', 'gda', 'gdf', 'deu-f'];
+
+    function guessVoiceGender(voice) {
+      const name = (voice.name + ' ' + voice.voiceURI).toLowerCase();
+      if (MALE_HINTS.some(h => name.includes(h))) return 'male';
+      if (FEMALE_HINTS.some(h => name.includes(h))) return 'female';
+      return 'unknown';
+    }
+
+    function refreshVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const all = window.speechSynthesis.getVoices() || [];
+      const de = all.filter(v => (v.lang || '').toLowerCase().startsWith('de'));
+      state.availableDeVoices = de;
+
+      const select = document.getElementById('deviceVoiceSelect');
+      const prev = state.selectedVoiceURI;
+      select.innerHTML = '<option value="auto">اختيار تلقائي ذكي (موصى به)</option>';
+
+      de.forEach(v => {
+        const g = guessVoiceGender(v);
+        const tag = g === 'male' ? '👨 راجل' : g === 'female' ? '👩 ست' : '🔊 صوت ألماني';
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${tag} — ${v.name} (${v.lang})`;
+        select.appendChild(opt);
+      });
+
+      if ([...select.options].some(o => o.value === prev)) {
+        select.value = prev;
+      } else {
+        select.value = 'auto';
+        state.selectedVoiceURI = 'auto';
+      }
+
+      const hint = document.getElementById('voicesCountHint');
+      if (de.length > 0) {
+        hint.textContent = `تم العثور على ${de.length} صوت ألماني على جهازك.`;
+      } else {
+        hint.textContent = 'يتم استخدام محرك الصوت الافتراضي مع ضبط طبقة الصوت (راجل/ست).';
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function pickBestVoice(gender) {
+      const voices = state.availableDeVoices;
+      if (!voices.length) return null;
+      if (state.selectedVoiceURI !== 'auto') {
+        const exact = voices.find(v => v.voiceURI === state.selectedVoiceURI);
+        if (exact) return exact;
+      }
+      const matched = voices.find(v => guessVoiceGender(v) === gender);
+      if (matched) return matched;
+      if (gender === 'male' && voices.length >= 2) return voices[1];
+      return voices[0];
+    }
+
+    let currentAudioEl = null;
+
+    function pcm16Base64ToWavUrl(base64Pcm, sampleRate = 24000) {
+      const bin = atob(base64Pcm);
+      const len = bin.length;
+      const wavBuf = new ArrayBuffer(44 + len);
+      const view = new DataView(wavBuf);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + len, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, len, true);
+      for (let i = 0; i < len; i++) view.setUint8(44 + i, bin.charCodeAt(i));
+      return URL.createObjectURL(new Blob([wavBuf], { type: 'audio/wav' }));
+    }
+
+    async function speakViaGeminiTTS(text, rateOverride = null) {
+      if (!state.apiKey || state.apiKey.trim().length < 10) return false;
+      try {
+        const voiceName = state.voiceGender === 'male' ? 'Orus' : 'Kore';
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Lies diesen deutschen Satz klar und natürlich vor: ${text}` }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+              }
+            }
+          })
+        });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (!part || !part.data) return false;
+        const wavUrl = pcm16Base64ToWavUrl(part.data, 24000);
+        if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
+        currentAudioEl = new Audio(wavUrl);
+        currentAudioEl.playbackRate = rateOverride !== null ? rateOverride : state.speechRate;
+        await currentAudioEl.play();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function speakViaOnlineFallback(text, rateOverride = null) {
+      return new Promise((resolve) => {
+        try {
+          if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
+          const shortText = text.slice(0, 180);
+          const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=de&client=tw-ob&q=${encodeURIComponent(shortText)}`;
+          const audio = new Audio();
+          audio.referrerPolicy = 'no-referrer';
+          audio.src = url;
+
+          // Distinct Male vs Female pitch when using the single-voice online fallback
+          audio.preservesPitch = false;
+          audio.mozPreservesPitch = false;
+          audio.webkitPreservesPitch = false;
+          const baseRate = rateOverride !== null ? rateOverride : state.speechRate;
+          if (state.voiceGender === 'male') {
+            audio.playbackRate = Math.max(0.62, Math.min(0.95, baseRate * 0.78));
+          } else {
+            audio.playbackRate = Math.max(0.75, Math.min(1.25, baseRate * 1.04));
+          }
+
+          currentAudioEl = audio;
+          audio.onended = () => resolve(true);
+          audio.onerror = () => resolve(false);
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => resolve(true)).catch(() => resolve(false));
+          } else {
+            resolve(true);
+          }
+        } catch (e) {
+          resolve(false);
+        }
+      });
+    }
+
+    async function speakGerman(text, rateOverride = null) {
+      if (!text) return;
+
+      // Priority 1: If user has Gemini API key, try natural studio-quality Male/Female German AI voice first!
+      if (state.apiKey && state.apiKey.trim().length > 10) {
+        const okAi = await speakViaGeminiTTS(text, rateOverride);
+        if (okAi) return;
+      }
+
+      // Priority 2: Built-in browser/device speechSynthesis
+      if ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance !== 'undefined') {
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(text);
+          utt.lang = 'de-DE';
+          const chosen = pickBestVoice(state.voiceGender);
+          if (chosen) {
+            utt.voice = chosen;
+            utt.lang = chosen.lang || 'de-DE';
+            const guessed = guessVoiceGender(chosen);
+            if (state.voiceGender === 'male') {
+              utt.pitch = guessed === 'male' ? 0.95 : 0.62;
+            } else {
+              utt.pitch = guessed === 'female' ? 1.06 : 1.22;
+            }
+          } else {
+            utt.pitch = state.voiceGender === 'male' ? 0.62 : 1.20;
+          }
+          utt.rate = rateOverride !== null ? rateOverride : state.speechRate;
+          window.speechSynthesis.speak(utt);
+          return;
+        } catch (e) {
+          // fall through to online fallback
+        }
+      }
+
+      // Priority 3: Online HTML5 Audio German TTS fallback
+      const okOnline = await speakViaOnlineFallback(text, rateOverride);
+      if (!okOnline) {
+        showToast('الصوت يعمل تلقائياً بعد فتح التطبيق في المتصفح أو تحويله لـ APK');
+      }
+    }
+
+    function updateVoiceUI() {
+      const isFemale = state.voiceGender === 'female';
+      document.getElementById('quickVoiceEmoji').textContent = isFemale ? '👩' : '👨';
+      document.getElementById('quickVoiceLabel').textContent = isFemale ? 'ست' : 'راجل';
+
+      const fBtn = document.getElementById('selectFemaleVoiceBtn');
+      const mBtn = document.getElementById('selectMaleVoiceBtn');
+      if (isFemale) {
+        fBtn.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-center transition active:scale-95';
+        mBtn.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-center transition active:scale-95';
+      } else {
+        mBtn.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-center transition active:scale-95';
+        fBtn.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-center transition active:scale-95';
+      }
+
+      document.getElementById('speechSpeedSlider').value = state.speechRate;
+      document.getElementById('speedValueLabel').textContent = `${state.speechRate.toFixed(2)}x`;
+
+      const toggle = document.getElementById('autoSpeakToggle');
+      toggle.setAttribute('aria-checked', String(state.autoSpeak));
+      toggle.className = state.autoSpeak
+        ? 'w-12 h-7 rounded-full bg-indigo-600 relative transition p-1'
+        : 'w-12 h-7 rounded-full bg-slate-300 relative transition p-1';
+      toggle.firstElementChild.style.transform = state.autoSpeak ? 'translateX(-20px)' : 'translateX(0px)';
+    }
+
+    // =========================================================================
+    // TAB SWITCHING
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['chat', 'practice', 'mistakes', 'settings'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (t === tabName) {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+
+      const chatBar = document.getElementById('chatInputBar');
+      if (chatBar) chatBar.classList.toggle('hidden', tabName !== 'chat');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+
+      if (tabName === 'mistakes') renderMistakes();
+      if (tabName === 'practice') renderScenarioCards();
+      if (tabName === 'settings') updateSettingsUI();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById('headerSettingsBtn').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('bannerGoSettingsBtn').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('bannerGoPracticeBtn').addEventListener('click', () => switchTab('practice'));
+
+    // =========================================================================
+    // MISTAKES MANAGEMENT
+    // =========================================================================
+    function addMistake(errObj) {
+      if (!errObj || !errObj.correct) return false;
+      const norm = s => (s || '').trim().toLowerCase().replace(/[.,!?]/g, '');
+      const exists = state.mistakes.some(m =>
+        norm(m.correct) === norm(errObj.correct) && norm(m.wrong) === norm(errObj.wrong)
+      );
+      if (exists) return false;
+
+      const item = {
+        id: 'err_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        wrong: errObj.wrong || '',
+        correct: errObj.correct,
+        category: errObj.category || 'قواعد',
+        translationAr: errObj.translationAr || errObj.translation_ar || '',
+        pronunciationAr: errObj.pronunciationAr || errObj.pronunciation_ar || '',
+        ipa: errObj.ipa || '',
+        explanationAr: errObj.explanationAr || errObj.explanation_ar || '',
+        source: errObj.source || 'المحادثة الحرة',
+        mastered: false,
+        createdAt: Date.now()
+      };
+      state.mistakes.unshift(item);
+      persistState();
+      updateMistakesBadge();
+      return true;
+    }
+
+    function updateMistakesBadge() {
+      const pending = state.mistakes.filter(m => !m.mastered).length;
+      const badge = document.getElementById('navMistakesBadge');
+      if (pending > 0) {
+        badge.textContent = pending > 99 ? '99+' : String(pending);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+      document.getElementById('statTotalMistakes').textContent = state.mistakes.length;
+      document.getElementById('statPendingMistakes').textContent = pending;
+      document.getElementById('statMasteredMistakes').textContent = state.mistakes.length - pending;
+    }
+
+    function renderMistakes() {
+      updateMistakesBadge();
+      const container = document.getElementById('mistakesList');
+      const query = state.mistakeSearch.trim().toLowerCase();
+      const filter = state.mistakeFilter;
+
+      const filtered = state.mistakes.filter(m => {
+        if (filter === 'pending' && m.mastered) return false;
+        if (filter === 'mastered' && !m.mastered) return false;
+        if (!['all', 'pending', 'mastered'].includes(filter) && m.category !== filter) return false;
+        if (query) {
+          const blob = `${m.wrong} ${m.correct} ${m.translationAr} ${m.explanationAr} ${m.category}`.toLowerCase();
+          if (!blob.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center space-y-2">
+            <div class="text-3xl">✨</div>
+            <p class="text-sm font-extrabold text-slate-800">${state.mistakes.length === 0 ? 'سجّل أخطائك فاضي حالياً' : 'مفيش نتائج مطابقة للبحث'}</p>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              ${state.mistakes.length === 0
+                ? 'أول ما تتكلم أو تتدرب وتغلط في جملة، التطبيق هيستخرج الخطأ ويحفظه هنا تلقائياً مع النطق والترجمة.'
+                : 'جرّب تغيير الفلتر أو البحث بكلمة تانية.'}
+            </p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(m => `
+        <div class="bg-white border ${m.mastered ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} rounded-2xl p-3.5 shadow-sm space-y-2.5 fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${escapeHtml(m.category)}</span>
+              <span class="text-[10px] font-semibold text-slate-400">${escapeHtml(m.source)}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="toggle-mastered" data-id="${escapeHtml(m.id)}"
+                title="${m.mastered ? 'إرجاع للمراجعة' : 'تحديد كمُتقنة'}"
+                class="p-1.5 rounded-lg ${m.mastered ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500 hover:text-emerald-700'} transition">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-action="delete-mistake" data-id="${escapeHtml(m.id)}"
+                title="حذف"
+                class="p-1.5 rounded-lg bg-slate-100 text-slate-400 hover:text-red-600 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            ${m.wrong ? `
+              <div class="flex items-start gap-2 text-xs">
+                <span class="text-red-500 font-extrabold shrink-0">✗</span>
+                <p class="text-red-700 line-through font-semibold ltr">${escapeHtml(m.wrong)}</p>
+              </div>` : ''}
+            <div class="flex items-start gap-2">
+              <span class="text-emerald-600 font-extrabold shrink-0 mt-0.5">✓</span>
+              <p class="text-sm font-extrabold text-emerald-900 ltr flex-1 leading-snug">${escapeHtml(m.correct)}</p>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-xs">
+            ${m.translationAr ? `<p><span class="font-bold text-slate-500">الترجمة:</span> <span class="font-bold text-slate-800">${escapeHtml(m.translationAr)}</span></p>` : ''}
+            ${m.pronunciationAr ? `<p><span class="font-bold text-slate-500">النطق بالعربي:</span> <span class="font-bold text-amber-800">${escapeHtml(m.pronunciationAr)}</span></p>` : ''}
+            ${m.ipa ? `<p class="text-[11px] font-mono text-slate-500 ltr">${escapeHtml(m.ipa)}</p>` : ''}
+            ${m.explanationAr ? `<p class="text-[11px] text-slate-600 leading-relaxed pt-1 border-t border-slate-200/70"><span class="font-bold text-indigo-700">السبب:</span> ${escapeHtml(m.explanationAr)}</p>` : ''}
+          </div>
+
+          <div class="flex items-center gap-2 pt-0.5">
+            <button type="button" data-action="speak-mistake" data-id="${escapeHtml(m.id)}"
+              class="flex-1 py-2 rounded-xl bg-slate-900 text-amber-400 text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              <span>اسمع النطق</span>
+            </button>
+            <button type="button" data-action="speak-mistake-slow" data-id="${escapeHtml(m.id)}"
+              class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold active:scale-95 transition">
+              بطيء
+            </button>
+            <button type="button" data-action="retry-mistake" data-id="${escapeHtml(m.id)}"
+              class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+              <span>كرر</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('mistakesList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const item = state.mistakes.find(m => m.id === id);
+      if (!item) return;
+
+      const action = btn.dataset.action;
+      if (action === 'speak-mistake') speakGerman(item.correct);
+      else if (action === 'speak-mistake-slow') speakGerman(item.correct, 0.68);
+      else if (action === 'toggle-mastered') {
+        item.mastered = !item.mastered;
+        persistState();
+        renderMistakes();
+        showToast(item.mastered ? 'ممتاز! تم تعليمها كمُتقنة' : 'رجعت لقائمة المراجعة');
+      } else if (action === 'delete-mistake') {
+        state.mistakes = state.mistakes.filter(m => m.id !== id);
+        persistState();
+        renderMistakes();
+        showToast('تم حذف الخطأ');
+      } else if (action === 'retry-mistake') {
+        openRetryModal(item);
+      }
+    });
+
+    document.getElementById('mistakeSearchInput').addEventListener('input', (e) => {
+      state.mistakeSearch = e.target.value;
+      renderMistakes();
+    });
+
+    document.querySelectorAll('.mfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mistakeFilter = btn.dataset.mfilter;
+        document.querySelectorAll('.mfilter-btn').forEach(b => {
+          const active = b.dataset.mfilter === state.mistakeFilter;
+          b.className = active
+            ? 'mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white'
+            : 'mfilter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600';
+        });
+        renderMistakes();
+      });
+    });
+
+    document.getElementById('addDemoMistakesBtn').addEventListener('click', () => {
+      let added = 0;
+      DEMO_MISTAKES.forEach(d => {
+        if (addMistake({ ...d })) added++;
+      });
+      renderMistakes();
+      showToast(added > 0 ? `تم إضافة ${added} أمثلة للتجربة` : 'الأمثلة موجودة بالفعل');
+    });
+
+    // =========================================================================
+    // RE-PRACTICE MISTAKE MODAL
+    // =========================================================================
+    let activeRetryItem = null;
+    function openRetryModal(item) {
+      activeRetryItem = item;
+      document.getElementById('retryCorrectDe').textContent = item.correct;
+      document.getElementById('retryPronAr').textContent = item.pronunciationAr || '';
+      document.getElementById('retryTransAr').textContent = item.translationAr || '';
+      document.getElementById('retryStatusText').textContent = 'اضغط المايك وانطق الجملة الصحيحة';
+      document.getElementById('retryStatusText').className = 'text-[11px] font-bold text-slate-500 text-center';
+      document.getElementById('retryMistakeModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById('closeRetryModalBtn').addEventListener('click', () => {
+      document.getElementById('retryMistakeModal').classList.add('hidden');
+      stopSpeechRec();
+    });
+    document.getElementById('retryListenBtn').addEventListener('click', () => {
+      if (activeRetryItem) speakGerman(activeRetryItem.correct);
+    });
+    document.getElementById('retryListenSlowBtn').addEventListener('click', () => {
+      if (activeRetryItem) speakGerman(activeRetryItem.correct, 0.68);
+    });
+    document.getElementById('retryMicBtn').addEventListener('click', () => {
+      if (!activeRetryItem) return;
+      startSimpleSpeechRecognition('de-DE', (transcript) => {
+        const score = compareSentences(transcript, activeRetryItem.correct).score;
+        const st = document.getElementById('retryStatusText');
+        if (score >= 80) {
+          st.textContent = `ممتاز! قلت: "${transcript}" — نطق رائع (${score}%)`;
+          st.className = 'text-xs font-extrabold text-emerald-700 text-center';
+          activeRetryItem.mastered = true;
+          persistState();
+          renderMistakes();
+        } else {
+          st.textContent = `سمعت: "${transcript}" — حاول تاني (${score}%)`;
+          st.className = 'text-xs font-bold text-amber-700 text-center';
+        }
+      }, (msg) => {
+        document.getElementById('retryStatusText').textContent = msg;
+      }, document.getElementById('retryMicBtn'));
+    });
+
+    // =========================================================================
+    // SPEECH RECOGNITION HELPER (Client-side for Practice & Retry)
+    // =========================================================================
+    let activeRecog = null;
+    function stopSpeechRec() {
+      if (activeRecog) {
+        try { activeRecog.stop(); } catch (e) {}
+        activeRecog = null;
+      }
+    }
+
+    function startSimpleSpeechRecognition(lang, onResult, onStatus, btnEl) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        onStatus('الميكروفون غير مدعوم في هذا المتصفح، استخدم الكتابة.');
+        return;
+      }
+      if (activeRecog) {
+        stopSpeechRec();
+        btnEl.classList.remove('pulse-ring', 'bg-red-600', 'text-white');
+        btnEl.classList.add('bg-slate-900', 'text-amber-400');
+        return;
+      }
+      const recog = new SR();
+      recog.lang = lang;
+      recog.interimResults = false;
+      recog.maxAlternatives = 1;
+      activeRecog = recog;
+
+      btnEl.classList.add('pulse-ring', 'bg-red-600', 'text-white');
+      btnEl.classList.remove('bg-slate-900', 'text-amber-400');
+      onStatus('جاري الاستماع... تكلّم الآن');
+
+      recog.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        onResult(text);
+      };
+      recog.onerror = () => {
+        onStatus('لم أتمكن من سماعك بوضوح، تأكد من صلاحية الميكروفون وجرّب تاني.');
+      };
+      recog.onend = () => {
+        activeRecog = null;
+        btnEl.classList.remove('pulse-ring', 'bg-red-600', 'text-white');
+        btnEl.classList.add('bg-slate-900', 'text-amber-400');
+      };
+      try {
+        recog.start();
+      } catch (e) {
+        onStatus('تعذّر تشغيل الميكروفون الآن.');
+      }
+    }
+
+    // Compare two German sentences smartly
+    function normalizeDe(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/[.,!?;:„“"'()]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function compareSentences(userText, targetText) {
+      const uNorm = normalizeDe(userText);
+      const tNorm = normalizeDe(targetText);
+      if (!uNorm) return { score: 0, missing: [], extra: [], exact: false };
+      if (uNorm === tNorm) return { score: 100, missing: [], extra: [], exact: true };
+
+      const uWords = uNorm.split(' ');
+      const tWords = tNorm.split(' ');
+      const tSet = new Set(tWords);
+      const uSet = new Set(uWords);
+
+      let matches = 0;
+      tWords.forEach(w => { if (uSet.has(w)) matches++; });
+      const missing = tWords.filter(w => !uSet.has(w));
+      const extra = uWords.filter(w => !tSet.has(w));
+      const score = Math.round((matches / tWords.length) * 100);
+      return { score, missing, extra, exact: score === 100 && extra.length === 0 };
+    }
+
+    // =========================================================================
+    // TAB 2: INSTANT PRACTICE SCENARIOS
+    // =========================================================================
+    function renderScenarioCards() {
+      updatePersonaUI();
+      updateStreakAndStats();
+
+      // Update Unit 1 Progress Bar
+      const doneCount = state.completedLessons.length;
+      const pct = Math.round((doneCount / SCENARIOS.length) * 100);
+      document.getElementById('unitProgressText').textContent = `${doneCount} / ${SCENARIOS.length}`;
+      document.getElementById('unitProgressBar').style.width = `${pct}%`;
+
+      // Featured active lesson card
+      const feat = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      const fMeta = LESSON_META[feat.id] || { code: '1.1', vocab: [] };
+      document.getElementById('featuredLessonCode').textContent = fMeta.code;
+      document.getElementById('featuredLessonTitle').textContent = `${feat.emoji} ${feat.title}`;
+      document.getElementById('featuredLessonDe').textContent = feat.deTitle;
+      document.getElementById('featuredLessonLevel').textContent = feat.level;
+      document.getElementById('vocabBtnLabel').textContent = `مراجعة الكلمات (${fMeta.vocab.length})`;
+
+      // Sequential roadmap nodes connected by downward arrows
+      const grid = document.getElementById('scenarioCardsGrid');
+      grid.innerHTML = SCENARIOS.map((sc, idx) => {
+        const meta = LESSON_META[sc.id] || { code: `1.${idx + 1}`, vocab: [] };
+        const isDone = state.completedLessons.includes(sc.id);
+        const isUnlocked = state.unlockedLessons.includes(sc.id) || idx === 0;
+        const isSelected = sc.id === feat.id;
+
+        const arrow = idx > 0
+          ? `<div class="h-4 w-0.5 bg-slate-300 relative my-0.5"><span class="absolute -bottom-1 -left-[3px] text-[9px] text-slate-400 leading-none">▼</span></div>`
+          : '';
+
+        const statusBadge = isDone
+          ? `<span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>`
+          : !isUnlocked
+            ? `<span class="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>`
+            : `<span class="w-6 h-6 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></span>`;
+
+        return `
+          ${arrow}
+          <button type="button" data-scenario-id="${sc.id}"
+            class="scenario-open-btn w-full text-right rounded-2xl p-3 border transition active:scale-[0.99] flex items-center gap-3 shadow-sm ${
+              isSelected
+                ? 'bg-indigo-50/70 border-indigo-400 ring-1 ring-indigo-300'
+                : isDone
+                  ? 'bg-emerald-50/30 border-emerald-200'
+                  : isUnlocked
+                    ? 'bg-white border-slate-200 hover:border-indigo-300'
+                    : 'bg-slate-100/70 border-slate-200 opacity-80'
+            }">
+            <span class="px-2 py-1 rounded-xl text-xs font-extrabold ltr shrink-0 ${
+              isDone ? 'bg-emerald-100 text-emerald-800' : isSelected ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-700'
+            }">${meta.code}</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">${sc.emoji}</span>
+                <h3 class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(sc.title)}</h3>
+              </div>
+              <p class="text-[10px] font-semibold text-slate-500 ltr truncate mt-0.5">${escapeHtml(sc.deTitle)} • ${meta.vocab.length} كلمات</p>
+            </div>
+            ${statusBadge}
+          </button>`;
+      }).join('');
+
+      document.querySelectorAll('.scenario-open-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.scenarioId;
+          if (!state.unlockedLessons.includes(id)) {
+            state.unlockedLessons.push(id);
+            showToast('تم فتح الدرس لك بنجاح!');
+          }
+          state.featuredLessonId = id;
+          persistState();
+          renderScenarioCards();
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openScenario(id) {
+      state.activeScenarioId = id;
+      state.activeStepIdx = 0;
+      document.getElementById('scenarioListView').classList.add('hidden');
+      document.getElementById('scenarioPlayerView').classList.remove('hidden');
+      renderActiveStep();
+    }
+
+    function renderActiveStep() {
+      const sc = SCENARIOS.find(s => s.id === state.activeScenarioId);
+      if (!sc) return;
+      const step = sc.steps[state.activeStepIdx];
+
+      document.getElementById('activeScenarioTitle').textContent = `${sc.emoji} ${sc.title}`;
+      document.getElementById('activeScenarioProgress').textContent = `جملة ${state.activeStepIdx + 1} من ${sc.steps.length}`;
+      document.getElementById('activeScenarioLevel').textContent = sc.level;
+      document.getElementById('scenarioProgressBar').style.width = `${((state.activeStepIdx + 1) / sc.steps.length) * 100}%`;
+
+      document.getElementById('promptDeText').textContent = step.promptDe;
+      document.getElementById('promptArPron').textContent = `النطق: ${step.promptPron}`;
+      document.getElementById('promptArTrans').textContent = `المعنى: ${step.promptAr}`;
+
+      document.getElementById('targetArGoal').textContent = step.goalAr;
+      document.getElementById('targetDeText').textContent = step.targetDe;
+      document.getElementById('targetArPron').textContent = `النطق: ${step.targetPron}`;
+      document.getElementById('targetIpa').textContent = step.targetIpa;
+
+      document.getElementById('targetHintBox').classList.toggle('hidden', !state.hintVisible);
+      document.getElementById('practiceTypeInput').value = '';
+      document.getElementById('practiceFeedback').classList.add('hidden');
+      document.getElementById('practiceMicLabel').textContent = 'اضغط المايك وانطق الجملة بالألماني';
+
+      document.getElementById('prevStepBtn').disabled = state.activeStepIdx === 0;
+      document.getElementById('nextStepBtn').textContent = state.activeStepIdx === sc.steps.length - 1 ? 'إنهاء الموقف ✓' : 'التالي ←';
+
+      if (window.lucide) lucide.createIcons();
+      if (state.autoSpeak) speakGerman(step.promptDe);
+    }
+
+    function evaluatePracticeAttempt(userText) {
+      const sc = SCENARIOS.find(s => s.id === state.activeScenarioId);
+      if (!sc) return;
+      const step = sc.steps[state.activeStepIdx];
+      const fb = document.getElementById('practiceFeedback');
+      const res = compareSentences(userText, step.targetDe);
+
+      fb.classList.remove('hidden');
+      if (res.score >= 85) {
+        fb.className = 'rounded-xl p-3 border border-emerald-200 bg-emerald-50 space-y-1.5 fade-in';
+        fb.innerHTML = `
+          <p class="text-xs font-extrabold text-emerald-800">🎉 ممتاز جداً! نطقك مطابق بنسبة ${res.score}%</p>
+          <p class="text-[11px] text-slate-700 ltr font-semibold">«${escapeHtml(userText)}»</p>
+          <p class="text-[11px] text-emerald-900">💡 ${escapeHtml(step.noteAr)}</p>
+        `;
+        speakGerman('Sehr gut!', 1.0);
+      } else {
+        const missingHtml = res.missing.length
+          ? `<p class="text-[11px] text-red-700">كلمات ناقصة أو محتاجة تعديل: <span class="font-bold ltr">${escapeHtml(res.missing.join(', '))}</span></p>`
+          : '';
+        fb.className = 'rounded-xl p-3 border border-amber-200 bg-amber-50 space-y-1.5 fade-in';
+        fb.innerHTML = `
+          <p class="text-xs font-extrabold text-amber-900">قريب جداً! (${res.score}%) — تم إضافة الجملة لتبويب «أخطائي»</p>
+          <p class="text-[11px] text-slate-700"><span class="font-bold">اللي قلته:</span> <span class="ltr font-semibold">${escapeHtml(userText)}</span></p>
+          <p class="text-[11px] text-emerald-900"><span class="font-bold">الأصح:</span> <span class="ltr font-extrabold">${escapeHtml(step.targetDe)}</span></p>
+          ${missingHtml}
+          <p class="text-[11px] text-slate-600">💡 ${escapeHtml(step.noteAr)}</p>
+        `;
+        addMistake({
+          wrong: userText,
+          correct: step.targetDe,
+          category: res.missing.some(w => ['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen', 'zur', 'zum'].includes(w)) ? 'Der/Die/Das' : 'نطق',
+          translationAr: step.goalAr,
+          pronunciationAr: step.targetPron,
+          ipa: step.targetIpa,
+          explanationAr: step.noteAr,
+          source: sc.title
+        });
+      }
+    }
+
+    document.getElementById('backToScenariosBtn').addEventListener('click', () => {
+      document.getElementById('scenarioPlayerView').classList.add('hidden');
+      document.getElementById('scenarioListView').classList.remove('hidden');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+    document.getElementById('playPromptNormalBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.activeScenarioId);
+      if (sc) speakGerman(sc.steps[state.activeStepIdx].promptDe);
+    });
+    document.getElementById('playPromptSlowBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.activeScenarioId);
+      if (sc) speakGerman(sc.steps[state.activeStepIdx].promptDe, 0.68);
+    });
+    document.getElementById('playTargetBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.activeScenarioId);
+      if (sc) speakGerman(sc.steps[state.activeStepIdx].targetDe);
+    });
+    document.getElementById('toggleHintBtn').addEventListener('click', () => {
+      state.hintVisible = !state.hintVisible;
+      document.getElementById('targetHintBox').classList.toggle('hidden', !state.hintVisible);
+    });
+    document.getElementById('practiceMicBtn').addEventListener('click', () => {
+      startSimpleSpeechRecognition('de-DE', (transcript) => {
+        document.getElementById('practiceTypeInput').value = transcript;
+        document.getElementById('practiceMicLabel').textContent = `سمعتك: "${transcript}"`;
+        evaluatePracticeAttempt(transcript);
+      }, (msg) => {
+        document.getElementById('practiceMicLabel').textContent = msg;
+      }, document.getElementById('practiceMicBtn'));
+    });
+    document.getElementById('practiceCheckBtn').addEventListener('click', () => {
+      const val = document.getElementById('practiceTypeInput').value.trim();
+      if (!val) {
+        showToast('اكتب جملتك أو اضغط الميكروفون الأول');
+        return;
+      }
+      evaluatePracticeAttempt(val);
+    });
+    document.getElementById('prevStepBtn').addEventListener('click', () => {
+      if (state.activeStepIdx > 0) {
+        state.activeStepIdx--;
+        renderActiveStep();
+      }
+    });
+    document.getElementById('nextStepBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.activeScenarioId);
+      if (!sc) return;
+      if (state.activeStepIdx < sc.steps.length - 1) {
+        state.activeStepIdx++;
+        renderActiveStep();
+      } else {
+        markLessonComplete(sc.id);
+        showToast('أحسنت! خلّصت الدرس وفتحت اللي بعده 🎉');
+        document.getElementById('scenarioPlayerView').classList.add('hidden');
+        document.getElementById('scenarioListView').classList.remove('hidden');
+        renderScenarioCards();
+      }
+    });
+
+    // =========================================================================
+    // TAB 1: FREE AI CHAT (GEMINI API — TEXT + AUDIO RECORDING)
+    // =========================================================================
+    function renderChat() {
+      const hasKey = Boolean(state.apiKey && state.apiKey.trim().length > 10);
+      document.getElementById('apiNoticeBanner').classList.toggle('hidden', hasKey);
+      document.getElementById('headerStatus').textContent = hasKey
+        ? `متصل بالمدرس الحر • مستوى ${state.level}`
+        : 'مواقف جاهزة مفعّلة • أضف الكود للمحادثة الحرة';
+
+      const container = document.getElementById('chatMessages');
+      container.innerHTML = state.messages.map(m => {
+        if (m.role === 'user') {
+          return `
+            <div class="flex justify-start fade-in">
+              <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-slate-900 text-white px-3.5 py-2.5 shadow-sm space-y-1">
+                ${m.isAudio ? `<div class="flex items-center gap-1 text-[10px] text-amber-400 font-bold"><i data-lucide="mic" class="w-3 h-3"></i><span>رسالة صوتية</span></div>` : ''}
+                <p class="text-xs leading-relaxed ${/[a-zA-ZäöüÄÖÜß]/.test(m.text) && !/[\u0600-\u06FF]/.test(m.text) ? 'ltr' : ''}">${escapeHtml(m.text)}</p>
+              </div>
+            </div>`;
+        }
+
+        const errorsHtml = Array.isArray(m.errors) && m.errors.length > 0
+          ? m.errors.map(err => `
+              <div class="mt-2 p-2.5 rounded-xl bg-red-50 border border-red-200 space-y-1 text-[11px]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-red-700 flex items-center gap-1">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    <span>تصحيح تلقائي (${escapeHtml(err.category || 'قواعد')})</span>
+                  </span>
+                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">تم الحفظ بأخطائي</span>
+                </div>
+                ${err.wrong ? `<p class="text-red-700 line-through ltr font-semibold">✗ ${escapeHtml(err.wrong)}</p>` : ''}
+                <p class="text-emerald-900 ltr font-extrabold">✓ ${escapeHtml(err.correct)}</p>
+                ${err.pronunciation_ar ? `<p class="text-amber-800 font-semibold">النطق: ${escapeHtml(err.pronunciation_ar)}</p>` : ''}
+                ${err.translation_ar ? `<p class="text-slate-700"><span class="font-bold">الترجمة:</span> ${escapeHtml(err.translation_ar)}</p>` : ''}
+                ${err.explanation_ar ? `<p class="text-slate-600 leading-relaxed">${escapeHtml(err.explanation_ar)}</p>` : ''}
+              </div>`).join('')
+          : '';
+
+        return `
+          <div class="flex justify-end fade-in">
+            <div class="max-w-[92%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3.5 py-3 shadow-sm space-y-1.5">
+              ${m.replyDe ? `
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-sm font-extrabold text-slate-900 ltr leading-snug flex-1">${escapeHtml(m.replyDe)}</p>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-chat-speak="${escapeHtml(m.replyDe)}"
+                      class="p-1.5 rounded-lg bg-slate-900 text-amber-400 active:scale-95 transition" title="اسمع">
+                      <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-chat-speak-slow="${escapeHtml(m.replyDe)}"
+                      class="px-1.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200 active:scale-95 transition" title="بطيء">
+                      بطيء
+                    </button>
+                  </div>
+                </div>` : ''}
+              ${m.pronunciationAr ? `<p class="text-[11px] font-semibold text-amber-800">النطق: ${escapeHtml(m.pronunciationAr)}</p>` : ''}
+              ${m.replyAr ? `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(m.replyAr)}</p>` : ''}
+              ${errorsHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+      container.scrollTop = container.scrollHeight;
+    }
+
+    document.getElementById('chatMessages').addEventListener('click', (e) => {
+      const sp = e.target.closest('button[data-chat-speak]');
+      if (sp) return speakGerman(sp.dataset.chatSpeak);
+      const sl = e.target.closest('button[data-chat-speak-slow]');
+      if (sl) return speakGerman(sl.dataset.chatSpeakSlow, 0.68);
+    });
+
+    function buildSystemPrompt() {
+      const styleDesc = state.style === 'strict'
+        ? 'كن دقيقاً جداً ومكثفاً في رصد أي خطأ نحوي أو إملائي أو في أداة التعريف أو تصريف الفعل.'
+        : 'كن صبوراً وودوداً ومشجعاً وبسّط الشرح بالعامية المصرية الراقية.';
+      return `أنت مدرس لغة ألمانية محترف وناطق أصلي بالألمانية وتتكلم العربية بطلاقة.
+مستوى الطالب: ${state.level}. أسلوبك: ${styleDesc}
+مهمتك:
+1. إذا وصلتك رسالة صوتية، فرّغ كلام الطالب بدقة في "transcript_user" (عربي أو ألماني أو مختلط).
+2. ناقش الطالب بذكاء وباللغتين (رد ألماني سليم 100% ومناسب لمستواه + ترجمة وشرح واضح بالعربي).
+3. استخرج أي أخطاء لغوية ألمانية في كلام الطالب (der/die/das، Akkusativ/Dativ/Nominativ، تصريف الفعل، ترتيب الجملة، النطق، أو المفردات). إذا كان كلام الطالب سليماً أو كان سؤالاً بالعربي فقط بدون محاولة ألمانية خاطئة، اجعل مصفوفة errors فارغة [].
+أرجع JSON فقط بهذا الشكل الدقيق دون أي نص خارجي أو markdown:
+{
+  "transcript_user": "ما قاله الطالب بالضبط",
+  "reply_de": "الرد باللغة الألمانية السليمة 100%",
+  "reply_ar": "الترجمة العربية + توجيه قصير وودي",
+  "pronunciation_ar": "طريقة نطق الرد الألماني بحروف عربية مقربة",
+  "ipa": "النطق الصوتي IPA للرد الألماني",
+  "errors": [
+    {
+      "wrong": "الجزء الخاطئ الذي قاله الطالب",
+      "correct": "الصياغة الألمانية الصحيحة 100%",
+      "category": "واحد من: Der/Die/Das أو قواعد أو نطق أو مفردات",
+      "translation_ar": "ترجمة الجملة الصحيحة للعربية",
+      "pronunciation_ar": "طريقة نطق الجملة الصحيحة بحروف عربية",
+      "ipa": "IPA",
+      "explanation_ar": "شرح مختصر وواضح لسبب التصحيح بالعربية"
+    }
+  ]
+}`;
+    }
+
+    async function sendToGemini({ text = '', audioBase64 = null, audioMime = 'audio/webm' }) {
+      if (!state.apiKey || state.apiKey.trim().length < 10) {
+        showToast('أضف كود Google المجاني في الإعدادات أولاً');
+        switchTab('settings');
+        return;
+      }
+
+      const userMsg = {
+        id: 'u_' + Date.now(),
+        role: 'user',
+        text: audioBase64 ? (text || 'رسالة صوتية...') : text,
+        isAudio: Boolean(audioBase64),
+        timestamp: Date.now()
+      };
+      state.messages.push(userMsg);
+
+      const loadingId = 'l_' + Date.now();
+      state.messages.push({
+        id: loadingId,
+        role: 'tutor',
+        replyDe: '',
+        replyAr: 'جاري الاستماع والتفكير...',
+        pronunciationAr: '',
+        errors: []
+      });
+      renderChat();
+
+      try {
+        const recentHistory = state.messages
+          .filter(m => m.id !== loadingId && m.id !== userMsg.id && m.id !== 'welcome_1')
+          .slice(-6)
+          .map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.role === 'user' ? m.text : `${m.replyDe}\n${m.replyAr}` }]
+          }));
+
+        const currentParts = [];
+        if (audioBase64) {
+          currentParts.push({
+            inlineData: {
+              mimeType: audioMime,
+              data: audioBase64
+            }
+          });
+          currentParts.push({ text: 'استمع لهذا التسجيل الصوتي من الطالب (قد يكون عربياً أو ألمانياً أو مزيجاً)، ثم رد عليه وصحح أخطاءه الألمانية بصيغة JSON المطلوبة.' });
+        } else {
+          currentParts.push({ text });
+        }
+
+        const contents = [...recentHistory, { role: 'user', parts: currentParts }];
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+            contents,
+            generationConfig: {
+              temperature: 0.4,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data?.error?.message || `خطأ في الاتصال (${resp.status})`);
+        }
+
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        let parsed = null;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (e) {
+          const match = rawText.match(/\{[\s\S]*\}/);
+          parsed = match ? JSON.parse(match[0]) : { reply_de: '', reply_ar: rawText, errors: [] };
+        }
+
+        if (audioBase64 && parsed.transcript_user) {
+          userMsg.text = parsed.transcript_user;
+        }
+
+        const errors = Array.isArray(parsed.errors) ? parsed.errors : [];
+        let newErrCount = 0;
+        errors.forEach(err => {
+          if (addMistake({
+            wrong: err.wrong,
+            correct: err.correct,
+            category: err.category || 'قواعد',
+            translation_ar: err.translation_ar,
+            pronunciation_ar: err.pronunciation_ar,
+            ipa: err.ipa,
+            explanation_ar: err.explanation_ar,
+            source: 'المحادثة الحرة'
+          })) {
+            newErrCount++;
+          }
+        });
+
+        // Replace loading message
+        state.messages = state.messages.filter(m => m.id !== loadingId);
+        state.messages.push({
+          id: 't_' + Date.now(),
+          role: 'tutor',
+          replyDe: parsed.reply_de || '',
+          replyAr: parsed.reply_ar || '',
+          pronunciationAr: parsed.pronunciation_ar || '',
+          ipa: parsed.ipa || '',
+          errors,
+          timestamp: Date.now()
+        });
+
+        persistState();
+        renderChat();
+        updateMistakesBadge();
+
+        if (newErrCount > 0) {
+          showToast(`تم اكتشاف وحفظ ${newErrCount} خطأ جديد في تبويب «أخطائي»`);
+        }
+        if (state.autoSpeak && parsed.reply_de) {
+          speakGerman(parsed.reply_de);
+        }
+      } catch (err) {
+        state.messages = state.messages.filter(m => m.id !== loadingId);
+        state.messages.push({
+          id: 'err_' + Date.now(),
+          role: 'tutor',
+          replyDe: '',
+          replyAr: `تعذّر الرد الآن: ${err.message || 'تأكد من الإنترنت ومن صحة الكود في الإعدادات.'}`,
+          pronunciationAr: '',
+          errors: []
+        });
+        renderChat();
+      }
+    }
+
+    // Chat Text Send
+    function handleChatTextSend() {
+      const inp = document.getElementById('chatTextInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = '';
+      sendToGemini({ text: txt });
+    }
+    document.getElementById('chatSendBtn').addEventListener('click', handleChatTextSend);
+    document.getElementById('chatTextInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleChatTextSend();
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.getElementById('chatTextInput').value = chip.dataset.quick;
+        handleChatTextSend();
+      });
+    });
+
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      openConfirmModal('مسح المحادثة', 'هل تريد مسح رسائل المحادثة الحالية؟ (تبويب أخطائي لن يتأثر)', () => {
+        state.messages = [state.messages[0]];
+        persistState();
+        renderChat();
+        showToast('تم مسح المحادثة');
+      });
+    });
+
+    // Chat Audio Recorder (MediaRecorder → Gemini Multimodal Audio)
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recTimerInterval = null;
+    let recSeconds = 0;
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = String(reader.result || '');
+          const base64 = result.split(',')[1] || '';
+          resolve(base64);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function toggleChatRecording() {
+      const btn = document.getElementById('chatMicBtn');
+      const indicator = document.getElementById('chatRecIndicator');
+      const timerEl = document.getElementById('chatRecTimer');
+
+      // Stop if already recording
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        clearInterval(recTimerInterval);
+        indicator.classList.add('hidden');
+        btn.classList.remove('pulse-ring', 'bg-red-600', 'text-white');
+        btn.classList.add('bg-slate-900', 'text-amber-400');
+        return;
+      }
+
+      if (!state.apiKey || state.apiKey.trim().length < 10) {
+        showToast('أضف كود التشغيل في الإعدادات لاستخدام المحادثة الصوتية الحرة');
+        switchTab('settings');
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const nativeInp = document.getElementById('nativeAudioInput');
+        if (nativeInp) {
+          nativeInp.value = '';
+          nativeInp.click();
+          return;
+        }
+        showToast('الميكروفون غير متاح، استخدم مايك الكيبورد');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeOptions = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        let chosenMime = '';
+        for (const m of mimeOptions) {
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
+            chosenMime = m;
+            break;
+          }
+        }
+        mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const actualMime = (mediaRecorder.mimeType || chosenMime || 'audio/webm').split(';')[0];
+          const blob = new Blob(audioChunks, { type: actualMime });
+          if (blob.size < 400) {
+            showToast('التسجيل قصير جداً، حاول تاني');
+            return;
+          }
+          const base64 = await blobToBase64(blob);
+          sendToGemini({ audioBase64: base64, audioMime: actualMime });
+        };
+
+        mediaRecorder.start();
+        recSeconds = 0;
+        timerEl.textContent = '00:00';
+        indicator.classList.remove('hidden');
+        btn.classList.add('pulse-ring', 'bg-red-600', 'text-white');
+        btn.classList.remove('bg-slate-900', 'text-amber-400');
+
+        recTimerInterval = setInterval(() => {
+          recSeconds++;
+          const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+          const s = String(recSeconds % 60).padStart(2, '0');
+          timerEl.textContent = `${m}:${s}`;
+          if (recSeconds >= 45 && mediaRecorder && mediaRecorder.state === 'recording') {
+            toggleChatRecording();
+          }
+        }, 1000);
+      } catch (e) {
+        // Android WebView on local file:// ZIP blocks getUserMedia even with permission granted;
+        // fallback automatically to native Android audio capture input!
+        const nativeInp = document.getElementById('nativeAudioInput');
+        if (nativeInp) {
+          showToast('جاري فتح مسجّل الصوت...', 1800);
+          nativeInp.value = '';
+          nativeInp.click();
+        } else {
+          showToast(`تعذّر تشغيل المايك (${e && e.name ? e.name : 'WebView'})`);
+        }
+      }
+    }
+
+    document.getElementById('nativeAudioInput').addEventListener('change', async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      try {
+        const base64 = await blobToBase64(file);
+        const mime = (file.type || 'audio/mp4').split(';')[0];
+        sendToGemini({ audioBase64: base64, audioMime: mime });
+      } catch (err) {
+        showToast('تعذّر قراءة التسجيل الصوتي');
+      }
+    });
+
+    document.getElementById('chatMicBtn').addEventListener('click', toggleChatRecording);
+
+    // =========================================================================
+    // TAB 4: SETTINGS
+    // =========================================================================
+    function updateSettingsUI() {
+      updateVoiceUI();
+      document.getElementById('apiKeyInput').value = state.apiKey;
+      document.getElementById('levelSelect').value = state.level;
+      document.getElementById('styleSelect').value = state.style;
+      refreshVoices();
+    }
+
+    document.getElementById('quickVoiceBtn').addEventListener('click', () => {
+      state.voiceGender = state.voiceGender === 'female' ? 'male' : 'female';
+      persistState();
+      updateVoiceUI();
+      showToast(state.voiceGender === 'female' ? 'تم التبديل إلى صوت ست 👩' : 'تم التبديل إلى صوت راجل 👨');
+      speakGerman(state.voiceGender === 'female' ? 'Hallo! Ich bin deine Lehrerin.' : 'Hallo! Ich bin dein Lehrer.');
+    });
+
+    document.getElementById('selectFemaleVoiceBtn').addEventListener('click', () => {
+      state.voiceGender = 'female';
+      state.selectedVoiceURI = 'auto';
+      persistState();
+      updateVoiceUI();
+      speakGerman('Hallo! Ich helfe dir gern beim Deutschlernen.');
+    });
+
+    document.getElementById('selectMaleVoiceBtn').addEventListener('click', () => {
+      state.voiceGender = 'male';
+      state.selectedVoiceURI = 'auto';
+      persistState();
+      updateVoiceUI();
+      speakGerman('Hallo! Ich helfe dir gern beim Deutschlernen.');
+    });
+
+    document.getElementById('deviceVoiceSelect').addEventListener('change', (e) => {
+      state.selectedVoiceURI = e.target.value;
+      persistState();
+    });
+
+    document.getElementById('speechSpeedSlider').addEventListener('input', (e) => {
+      state.speechRate = parseFloat(e.target.value);
+      document.getElementById('speedValueLabel').textContent = `${state.speechRate.toFixed(2)}x`;
+      persistState();
+    });
+
+    document.getElementById('autoSpeakToggle').addEventListener('click', () => {
+      state.autoSpeak = !state.autoSpeak;
+      persistState();
+      updateVoiceUI();
+    });
+
+    document.getElementById('testVoiceBtn').addEventListener('click', () => {
+      speakGerman('Guten Tag! Ich spreche klares und korrektes Deutsch.');
+    });
+
+    document.getElementById('toggleApiKeyVisBtn').addEventListener('click', () => {
+      const inp = document.getElementById('apiKeyInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      persistState();
+      renderChat();
+      const status = document.getElementById('apiTestStatus');
+      status.classList.remove('hidden');
+      if (state.apiKey) {
+        status.className = 'text-[11px] font-bold p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800';
+        status.textContent = '✓ تم حفظ الكود بنجاح على موبايلك. تقدر تضغط «اختبار الكود» للتأكد.';
+        showToast('تم حفظ الكود بنجاح');
+      } else {
+        status.className = 'text-[11px] font-bold p-2.5 rounded-xl border border-amber-200 bg-amber-50 text-amber-800';
+        status.textContent = 'تم مسح الكود. تقدر تكمل في تبويب «مواقف جاهزة» بدون كود.';
+      }
+    });
+
+    document.getElementById('testApiKeyBtn').addEventListener('click', async () => {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      const status = document.getElementById('apiTestStatus');
+      status.classList.remove('hidden');
+      if (!key) {
+        status.className = 'text-[11px] font-bold p-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700';
+        status.textContent = 'الرجاء لصق الكود أولاً ثم الضغط على اختبار.';
+        return;
+      }
+      status.className = 'text-[11px] font-bold p-2.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800';
+      status.textContent = 'جاري اختبار الكود...';
+
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Say Hallo' }] }]
+          })
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          throw new Error(err?.error?.message || `خطأ (${resp.status})`);
+        }
+        state.apiKey = key;
+        persistState();
+        renderChat();
+        status.className = 'text-[11px] font-bold p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800';
+        status.textContent = '✓ ممتاز! الكود شغّال ١٠٠٪ والمدرس الحر جاهز الآن في تبويب المحادثة.';
+        showToast('الكود شغّال تمام!');
+      } catch (e) {
+        status.className = 'text-[11px] font-bold p-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700';
+        status.textContent = `الكود غير صالح أو لا يوجد إنترنت: ${e.message}`;
+      }
+    });
+
+    document.getElementById('levelSelect').addEventListener('change', (e) => {
+      state.level = e.target.value;
+      persistState();
+      renderChat();
+    });
+    document.getElementById('styleSelect').addEventListener('change', (e) => {
+      state.style = e.target.value;
+      persistState();
+    });
+
+    document.getElementById('exportMistakesBtn').addEventListener('click', () => {
+      if (!state.mistakes.length) {
+        showToast('مفيش أخطاء محفوظة لنسخها');
+        return;
+      }
+      const text = state.mistakes.map((m, i) =>
+        `${i + 1}. ✗ ${m.wrong}\n   ✓ ${m.correct}\n   الترجمة: ${m.translationAr}\n   النطق: ${m.pronunciationAr}`
+      ).join('\n\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('تم نسخ كل أخطائك!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ كل أخطائك!');
+      } catch (e) {
+        showToast('تعذّر النسخ تلقائياً');
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+      openConfirmModal('مسح كل الأخطاء', 'هل أنت متأكد من مسح جميع الأخطاء المحفوظة؟ لن يمكن استرجاعها.', () => {
+        state.mistakes = [];
+        persistState();
+        updateMistakesBadge();
+        renderMistakes();
+        showToast('تم مسح دفتر الأخطاء');
+      });
+    });
+
+    document.getElementById('openApiLinkBtn').addEventListener('click', () => {
+      try { window.open('https://aistudio.google.com/app/apikey', '_blank', 'noopener,noreferrer'); } catch (e) {}
+      document.getElementById('apiLinkModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('closeApiLinkModalBtn').addEventListener('click', () => {
+      document.getElementById('apiLinkModal').classList.add('hidden');
+    });
+    document.getElementById('copyApiUrlBtn').addEventListener('click', () => {
+      const url = 'https://aistudio.google.com/app/apikey';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('تم نسخ الرابط! افتحه في المتصفح')).catch(() => fallbackCopy(url));
+      } else {
+        fallbackCopy(url);
+      }
+    });
+
+
+    function markLessonComplete(lessonId) {
+      if (!state.completedLessons.includes(lessonId)) {
+        state.completedLessons.push(lessonId);
+      }
+      const idx = SCENARIOS.findIndex(x => x.id === lessonId);
+      if (idx >= 0 && idx + 1 < SCENARIOS.length) {
+        const nextId = SCENARIOS[idx + 1].id;
+        if (!state.unlockedLessons.includes(nextId)) {
+          state.unlockedLessons.push(nextId);
+        }
+        state.featuredLessonId = nextId;
+      }
+      state.cardReviews = (state.cardReviews || 0) + 1;
+      persistState();
+      updateStreakAndStats();
+    }
+
+    // Persona toggle on featured card
+    document.getElementById('personaToggleBtn').addEventListener('click', () => {
+      state.voiceGender = state.voiceGender === 'female' ? 'male' : 'female';
+      persistState();
+      updateVoiceUI();
+      updatePersonaUI();
+      const p = PERSONAS[state.voiceGender];
+      showToast(`تم التبديل إلى ${p.name}`);
+      speakGerman(state.voiceGender === 'female' ? 'Hallo! Ich bin Clara aus Berlin.' : 'Hallo! Ich bin Lukas aus München.');
+    });
+
+    // Different lesson shuffle button
+    document.getElementById('diffLessonBtn').addEventListener('click', () => {
+      const idx = SCENARIOS.findIndex(s => s.id === state.featuredLessonId);
+      const nextIdx = (idx + 1) % SCENARIOS.length;
+      const nextId = SCENARIOS[nextIdx].id;
+      if (!state.unlockedLessons.includes(nextId)) state.unlockedLessons.push(nextId);
+      state.featuredLessonId = nextId;
+      persistState();
+      renderScenarioCards();
+      showToast(`تم اختيار: ${SCENARIOS[nextIdx].title}`);
+    });
+
+    // Live Call Screen Logic
+    let callTimerInterval = null;
+    let callSeconds = 0;
+    let callStepIdx = 0;
+
+    function renderCallStep() {
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      const meta = LESSON_META[sc.id] || { code: '1.1' };
+      const step = sc.steps[callStepIdx];
+      document.getElementById('callLessonBadge').textContent = `${meta.code} • ${callStepIdx + 1}/${sc.steps.length}`;
+      document.getElementById('callPromptDe').textContent = step.promptDe;
+      document.getElementById('callPromptAr').textContent = step.promptAr;
+      document.getElementById('callGoalAr').textContent = step.goalAr;
+      document.getElementById('callTargetDe').textContent = step.targetDe;
+      document.getElementById('callTargetPron').textContent = step.targetPron;
+      const fb = document.getElementById('callFeedback');
+      fb.classList.add('hidden');
+      updatePersonaUI();
+      speakGerman(step.promptDe);
+    }
+
+    function openCallModal() {
+      callStepIdx = 0;
+      callSeconds = 0;
+      document.getElementById('callTimer').textContent = '00:00';
+      document.getElementById('callModal').classList.remove('hidden');
+      renderCallStep();
+      clearInterval(callTimerInterval);
+      callTimerInterval = setInterval(() => {
+        callSeconds++;
+        state.studySeconds = (state.studySeconds || 0) + 1;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const sec = String(callSeconds % 60).padStart(2, '0');
+        document.getElementById('callTimer').textContent = `${m}:${sec}`;
+        if (callSeconds % 15 === 0) persistState();
+      }, 1000);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeCallModal() {
+      clearInterval(callTimerInterval);
+      callTimerInterval = null;
+      stopSpeechRec();
+      document.getElementById('callModal').classList.add('hidden');
+      persistState();
+      updateStreakAndStats();
+    }
+
+    document.getElementById('startCallBtn').addEventListener('click', openCallModal);
+    document.getElementById('callEndBtn').addEventListener('click', closeCallModal);
+    document.getElementById('callSwitchToTextBtn').addEventListener('click', () => {
+      closeCallModal();
+      openScenario(state.featuredLessonId);
+    });
+    document.getElementById('callReplayBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      speakGerman(sc.steps[callStepIdx].promptDe);
+    });
+    document.getElementById('callNextBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      if (callStepIdx < sc.steps.length - 1) {
+        callStepIdx++;
+        renderCallStep();
+      } else {
+        markLessonComplete(sc.id);
+        closeCallModal();
+        renderScenarioCards();
+        showToast('أنهيت المكالمة بنجاح وتم فتح الدرس التالي! 🎉');
+      }
+    });
+    document.getElementById('callMicBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      const step = sc.steps[callStepIdx];
+      const fb = document.getElementById('callFeedback');
+      startSimpleSpeechRecognition('de-DE', (transcript) => {
+        const res = compareSentences(transcript, step.targetDe);
+        fb.classList.remove('hidden');
+        if (res.score >= 80) {
+          fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          fb.textContent = `ممتاز! (${res.score}%) سمعت: ${transcript}`;
+          speakGerman('Sehr gut!', 1.0);
+        } else {
+          fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
+          fb.textContent = `(${res.score}%) سمعت: "${transcript}" — تم الحفظ في أخطائي`;
+          addMistake({
+            wrong: transcript,
+            correct: step.targetDe,
+            category: 'نطق',
+            translationAr: step.goalAr,
+            pronunciationAr: step.targetPron,
+            ipa: step.targetIpa,
+            explanationAr: step.noteAr,
+            source: sc.title
+          });
+        }
+      }, (msg) => {
+        document.getElementById('callStatusLabel').textContent = msg;
+      }, document.getElementById('callMicBtn'));
+    });
+
+    // Vocabulary Flashcards Modal Logic
+    let activeVocabList = [];
+    let vocabIdx = 0;
+    let vocabFlipped = false;
+
+    function renderFlashcard() {
+      const card = activeVocabList[vocabIdx];
+      if (!card) return;
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      document.getElementById('vocabModalTitle').textContent = `كلمات: ${sc.title}`;
+      document.getElementById('vocabProgressLabel').textContent = `كارت ${vocabIdx + 1} من ${activeVocabList.length}`;
+      const badge = document.getElementById('fcArticleBadge');
+      badge.textContent = card.art === '—' ? 'تعبير / فعل' : card.art;
+      badge.className = card.art === 'der'
+        ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 ltr'
+        : card.art === 'die'
+          ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 ltr'
+          : card.art === 'das'
+            ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 ltr'
+            : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      document.getElementById('fcFrontDe').textContent = card.de;
+      document.getElementById('fcBackAr').textContent = card.ar;
+      document.getElementById('fcBackPron').textContent = `النطق: ${card.pron}`;
+      document.getElementById('fcBackWrap').classList.toggle('hidden', !vocabFlipped);
+      document.getElementById('fcTapHint').classList.toggle('hidden', vocabFlipped);
+    }
+
+    document.getElementById('openVocabBtn').addEventListener('click', () => {
+      const meta = LESSON_META[state.featuredLessonId] || LESSON_META.intro;
+      activeVocabList = meta.vocab || [];
+      vocabIdx = 0;
+      vocabFlipped = false;
+      document.getElementById('vocabModal').classList.remove('hidden');
+      renderFlashcard();
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('closeVocabModalBtn').addEventListener('click', () => {
+      document.getElementById('vocabModal').classList.add('hidden');
+    });
+    document.getElementById('flashcardBtn').addEventListener('click', () => {
+      vocabFlipped = !vocabFlipped;
+      renderFlashcard();
+    });
+    document.getElementById('fcSpeakBtn').addEventListener('click', () => {
+      const card = activeVocabList[vocabIdx];
+      if (card) speakGerman(card.de);
+    });
+    document.getElementById('fcSpeakSlowBtn').addEventListener('click', () => {
+      const card = activeVocabList[vocabIdx];
+      if (card) speakGerman(card.de, 0.68);
+    });
+    document.getElementById('fcAgainBtn').addEventListener('click', () => {
+      vocabFlipped = false;
+      vocabIdx = (vocabIdx + 1) % activeVocabList.length;
+      renderFlashcard();
+    });
+    document.getElementById('fcKnowBtn').addEventListener('click', () => {
+      state.cardReviews = (state.cardReviews || 0) + 1;
+      persistState();
+      updateStreakAndStats();
+      vocabFlipped = false;
+      if (vocabIdx < activeVocabList.length - 1) {
+        vocabIdx++;
+        renderFlashcard();
+      } else {
+        document.getElementById('vocabModal').classList.add('hidden');
+        showToast('رائع! راجعت كل كلمات الدرس 🎉');
+      }
+    });
+
+    // Passive study time tracker (ticks every 30s while app is open & visible)
+    setInterval(() => {
+      if (!document.hidden && !callTimerInterval) {
+        state.studySeconds = (state.studySeconds || 0) + 30;
+        persistState();
+        updateStreakAndStats();
+      }
+    }, 30000);
+
+    // Sync persona when quickVoiceBtn or settings voice buttons are clicked
+    const origUpdateVoiceUI = updateVoiceUI;
+    updateVoiceUI = function() {
+      origUpdateVoiceUI();
+      updatePersonaUI();
+    };
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    updateVoiceUI();
+    updateMistakesBadge();
+    renderChat();
+    renderScenarioCards();
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
