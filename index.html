@@ -2812,7 +2812,7 @@
       showToast(`تم اختيار: ${SCENARIOS[nextIdx].title}`);
     });
 
-    // Live Two-Way Hands-Free Call Logic (Gemini Live-style Auto VAD + Instant Replies)
+    // Live Two-Way Hands-Free Call Logic (Fresh mic stream per turn — avoids Android Chrome mute after TTS)
     let callTimerInterval = null;
     let callSeconds = 0;
     let callStepIdx = 0;
@@ -2827,6 +2827,7 @@
     let callIsOpen = false;
     let callBusy = false; // true while Gemini is replying or tutor is speaking
     let callHadSpeech = false;
+    let callManualForceSend = false;
     let callSpeechTicks = 0;
     let callSilenceMs = 0;
     let callUtteranceMs = 0;
@@ -2879,6 +2880,7 @@
       if (bar) bar.style.width = '0%';
     }
 
+    // Release mic & AudioContext completely (critical on Android before TTS speaks!)
     function stopCallStreamCompletely() {
       clearCallVad();
       if (callRecorder && callRecorder.state === 'recording') {
@@ -2897,34 +2899,34 @@
       setCallMicVisual('idle');
     }
 
-    async function ensureCallMicReady() {
-      if (callStream && callStream.active) return true;
+    async function acquireFreshCallMic() {
+      // Always start fresh so Android never serves a muted stream after TTS
+      stopCallStreamCompletely();
       if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return false;
       try {
-        callStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
+        callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (callAutoMode) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            try {
+              callAudioCtx = new AudioCtx();
+              if (callAudioCtx.state === 'suspended') {
+                await callAudioCtx.resume();
+              }
+              const src = callAudioCtx.createMediaStreamSource(callStream);
+              callAnalyser = callAudioCtx.createAnalyser();
+              callAnalyser.fftSize = 512;
+              callAnalyser.smoothingTimeConstant = 0.2;
+              src.connect(callAnalyser);
+              // Keep silent path so Chromium pulls samples
+              const silentGain = callAudioCtx.createGain();
+              silentGain.gain.value = 0;
+              callAnalyser.connect(silentGain);
+              silentGain.connect(callAudioCtx.destination);
+            } catch (e) {
+              callAnalyser = null;
+            }
           }
-        });
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          callAudioCtx = new AudioCtx();
-          if (callAudioCtx.state === 'suspended') {
-            try { await callAudioCtx.resume(); } catch (e) {}
-          }
-          const src = callAudioCtx.createMediaStreamSource(callStream);
-          callAnalyser = callAudioCtx.createAnalyser();
-          callAnalyser.fftSize = 512;
-          callAnalyser.smoothingTimeConstant = 0.2;
-          // Critical Chrome Android fix: connect through a zero-gain node to destination
-          // so Chromium actually pulls live audio frames through the AnalyserNode.
-          const silentGain = callAudioCtx.createGain();
-          silentGain.gain.value = 0;
-          src.connect(callAnalyser);
-          callAnalyser.connect(silentGain);
-          silentGain.connect(callAudioCtx.destination);
         }
         return true;
       } catch (e) {
@@ -2933,25 +2935,40 @@
       }
     }
 
-    function startCallListeningTurn() {
+    function stopAndSendCurrentRecording(forceManual = false) {
+      if (!callRecorder || callRecorder.state !== 'recording') return;
+      callManualForceSend = forceManual;
+      if (forceManual) {
+        const statusEl = document.getElementById('callStatusLabel');
+        if (statusEl) statusEl.textContent = 'جاري إرسال صوتك...';
+      }
+      try {
+        if (typeof callRecorder.requestData === 'function') callRecorder.requestData();
+      } catch (e) {}
+      try { callRecorder.stop(); } catch (e) {}
+    }
+
+    async function startCallListeningTurn() {
       if (!callIsOpen || callBusy) return;
       if (!(state.apiKey && state.apiKey.trim().length > 10)) {
-        document.getElementById('callStatusLabel').textContent = 'أضف كود التشغيل من الإعدادات لتفعيل المكالمة التلقائية';
+        document.getElementById('callStatusLabel').textContent = 'أضف كود التشغيل من الإعدادات لتفعيل المكالمة';
         setCallMicVisual('idle');
         return;
       }
-      if (!callStream || !callStream.active) {
-        ensureCallMicReady().then(ok => {
-          if (ok && callIsOpen && !callBusy) startCallListeningTurn();
-          else if (!ok) {
-            document.getElementById('callStatusLabel').textContent = 'اضغط المايك للسماح بتشغيل الميكروفون';
-            setCallMicVisual('idle');
-          }
-        });
+
+      const ok = await acquireFreshCallMic();
+      if (!callIsOpen || callBusy) {
+        stopCallStreamCompletely();
+        return;
+      }
+      if (!ok || !callStream) {
+        document.getElementById('callStatusLabel').textContent = 'اضغط المايك للسماح بتشغيل الميكروفون';
+        setCallMicVisual('idle');
         return;
       }
 
       clearCallVad();
+      callManualForceSend = false;
       const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
       let chosenMime = '';
       for (const m of mimeOpts) {
@@ -2964,7 +2981,8 @@
       try {
         callRecorder = chosenMime ? new MediaRecorder(callStream, { mimeType: chosenMime }) : new MediaRecorder(callStream);
       } catch (e) {
-        document.getElementById('callStatusLabel').textContent = 'اضغط المايك وتكلّم';
+        stopCallStreamCompletely();
+        document.getElementById('callStatusLabel').textContent = 'تعذّر بدء التسجيل — اضغط المايك وجرّب تاني';
         setCallMicVisual('idle');
         return;
       }
@@ -2974,18 +2992,29 @@
         if (ev.data && ev.data.size > 0) callChunks.push(ev.data);
       };
       callRecorder.onstop = async () => {
-        clearCallVad();
-        const hadRealSpeech = callAutoMode ? callHadSpeech : true;
+        const forced = callManualForceSend;
+        const hadRealSpeech = forced || !callAutoMode || callHadSpeech;
         const actualMime = (callRecorder && callRecorder.mimeType ? callRecorder.mimeType : (callLastChosenMime || 'audio/webm')).split(';')[0];
         const blob = new Blob(callChunks, { type: actualMime });
-        callRecorder = null;
+        // Release mic immediately BEFORE Gemini/TTS starts!
+        stopCallStreamCompletely();
         if (!callIsOpen) return;
-        if (!hadRealSpeech || blob.size < 600) {
-          if (callAutoMode && !callBusy) startCallListeningTurn();
+
+        if (!hadRealSpeech || blob.size < 200) {
+          if (forced) {
+            document.getElementById('callStatusLabel').textContent = 'لم يُلتقط صوت — قرّب من المايك وجرّب تاني';
+          }
+          if (callAutoMode && !callBusy && !forced) {
+            setTimeout(() => { if (callIsOpen && !callBusy && callAutoMode) startCallListeningTurn(); }, 250);
+          } else {
+            setCallMicVisual('idle');
+          }
           return;
         }
+
         callBusy = true;
         setCallMicVisual('thinking');
+        document.getElementById('callStatusLabel').textContent = 'وصل صوتك! جاري التحليل والرد...';
         const base64 = await blobToBase64(blob);
         await sendCallAudioToGemini(base64, actualMime);
       };
@@ -2994,15 +3023,10 @@
       setCallMicVisual('listening');
       const statusEl = document.getElementById('callStatusLabel');
       statusEl.textContent = callAutoMode
-        ? 'سامعاك... اتكلّم عادي وهرد عليك أول ما تسكت'
+        ? 'سامعاك الآن... اتكلّم وهرد أول ما تسكت'
         : 'جاري التسجيل... اضغط المايك تاني للإرسال';
 
-      // Always wake AudioContext on Android Chrome before listening
-      if (callAudioCtx && callAudioCtx.state === 'suspended') {
-        callAudioCtx.resume().catch(() => {});
-      }
-
-      // Adaptive Hands-Free Voice Activity Detection (sensitive to normal & quiet phone mics)
+      // Adaptive Hands-Free Voice Activity Detection
       if (callAutoMode && callAnalyser) {
         const buf = new Uint8Array(callAnalyser.fftSize);
         const tickMs = 80;
@@ -3010,7 +3034,6 @@
         const bar = document.getElementById('callLevelBar');
         let noiseSamples = [];
         let noiseFloor = 0.004;
-        let zeroTicks = 0;
 
         callVadInterval = setInterval(() => {
           if (!callIsOpen || !callRecorder || callRecorder.state !== 'recording') {
@@ -3042,17 +3065,6 @@
             }
           }
 
-          // Detect if Android muted/suspended AnalyserNode; use encoded audio chunk growth as fallback
-          if (energy === 0) {
-            zeroTicks++;
-            if (zeroTicks === 20 && !callHadSpeech) {
-              statusEl.textContent = 'الاستماع التلقائي بيحاول يلتقط الصوت... أو دوس المايك للإرسال';
-            }
-          } else {
-            zeroTicks = 0;
-          }
-
-          // Live visual feedback (bar + subtle avatar ring bounce)
           if (bar) {
             const pct = Math.min(100, Math.round(energy * 1600));
             bar.style.width = `${pct}%`;
@@ -3070,37 +3082,38 @@
             callSilenceMs = 0;
             if (callSpeechTicks >= 2 && !callHadSpeech) {
               callHadSpeech = true;
-              statusEl.textContent = 'سامعك بتتكلم... كمّل براحتك';
+              statusEl.textContent = 'بتكلّم... كمّل براحتك';
             }
           } else if (callHadSpeech) {
             callSilenceMs += tickMs;
-            if (callSilenceMs >= 1150) {
-              // User paused after speaking — auto-send immediately!
-              try { callRecorder.stop(); } catch (e) {}
+            if (callSilenceMs >= 1200) {
+              stopAndSendCurrentRecording(false);
             }
           }
 
-          // Hard cap at 25 seconds per turn
           if (callUtteranceMs >= 25000 && callHadSpeech) {
-            try { callRecorder.stop(); } catch (e) {}
+            stopAndSendCurrentRecording(false);
           }
         }, tickMs);
       }
     }
 
     function speakCallReply(text) {
+      // Stop mic BEFORE speaking so Android doesn't mute/corrupt the audio stream
+      stopCallStreamCompletely();
       callBusy = true;
       setCallMicVisual('speaking');
       speakGerman(text, null, () => {
         callBusy = false;
         if (!callIsOpen) return;
         if (callAutoMode && state.apiKey && state.apiKey.trim().length > 10) {
-          // Small breath gap so speaker audio doesn't trigger the mic
           setTimeout(() => {
             if (callIsOpen && !callBusy && callAutoMode) startCallListeningTurn();
-          }, 320);
+          }, 420);
         } else {
           setCallMicVisual('idle');
+          const statusEl = document.getElementById('callStatusLabel');
+          if (statusEl) statusEl.textContent = 'اضغط المايك وتكلّم • ثم اضغط تاني للإرسال';
         }
       });
     }
@@ -3127,7 +3140,7 @@
       speakCallReply(step.promptDe);
     }
 
-    async function openCallModal() {
+    function openCallModal() {
       callIsOpen = true;
       callBusy = false;
       callStepIdx = 0;
@@ -3136,10 +3149,6 @@
       document.getElementById('callTimer').textContent = '00:00';
       document.getElementById('callModal').classList.remove('hidden');
       updateCallAutoModeUI();
-      // Acquire mic right inside user tap gesture so hands-free starts smoothly!
-      if (state.apiKey && state.apiKey.trim().length > 10) {
-        await ensureCallMicReady();
-      }
       renderCallStep();
       clearInterval(callTimerInterval);
       callTimerInterval = setInterval(() => {
@@ -3244,7 +3253,7 @@
         document.getElementById('callPromptAr').textContent = parsed.reply_ar || '';
         document.getElementById('callGoalAr').textContent = parsed.transcript_user ? `سمعتك: "${parsed.transcript_user}"` : 'وصل كلامك';
         document.getElementById('callTargetDe').textContent = parsed.pronunciation_ar ? `النطق: ${parsed.pronunciation_ar}` : '';
-        document.getElementById('callTargetPron').textContent = callAutoMode ? 'أول ما تخلص رد هسمعك تلقائي!' : 'اضغط المايك وجاوب!';
+        document.getElementById('callTargetPron').textContent = callAutoMode ? 'أول ما تخلص كلامك هرد عليك تلقائي!' : 'اضغط المايك وجاوب!';
         statusEl.textContent = `${persona.short} بترد عليك الآن...`;
 
         callHistory.push({ role: 'user', text: parsed.transcript_user || '...' });
@@ -3295,27 +3304,23 @@
     }
 
     async function handleCallMicTap() {
-      // If currently recording, tap sends immediately!
+      // If currently recording, tap IMMEDIATELY forces send!
       if (callRecorder && callRecorder.state === 'recording') {
-        callHadSpeech = true; // force send even if short
-        try { callRecorder.stop(); } catch (e) {}
+        stopAndSendCurrentRecording(true);
         return;
       }
 
-      // If tutor is speaking, interrupt and listen immediately (like Gemini Live barge-in!)
+      // If tutor is speaking, interrupt and start fresh listening immediately!
       if (callBusy) {
         if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
         if (currentAudioEl) try { currentAudioEl.pause(); } catch (e) {}
         callBusy = false;
       }
 
-      // If API key is configured, start Gemini audio listening
+      // Start fresh Gemini audio turn
       if (state.apiKey && state.apiKey.trim().length > 10 && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const ok = await ensureCallMicReady();
-        if (ok) {
-          startCallListeningTurn();
-          return;
-        }
+        await startCallListeningTurn();
+        return;
       }
 
       // Fallback when no API key is entered yet (scripted lesson practice)
@@ -3368,18 +3373,11 @@
       openScenario(state.featuredLessonId);
     });
     document.getElementById('callReplayBtn').addEventListener('click', () => {
-      if (callRecorder && callRecorder.state === 'recording') {
-        try { callRecorder.onstop = null; callRecorder.stop(); } catch (e) {}
-        clearCallVad();
-      }
       speakCallReply(callLastPromptDe);
     });
     document.getElementById('callNextBtn').addEventListener('click', () => {
       const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
-      if (callRecorder && callRecorder.state === 'recording') {
-        try { callRecorder.onstop = null; callRecorder.stop(); } catch (e) {}
-        clearCallVad();
-      }
+      stopCallStreamCompletely();
       if (callStepIdx < sc.steps.length - 1) {
         callStepIdx++;
         renderCallStep();
