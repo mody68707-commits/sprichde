@@ -3037,8 +3037,16 @@ ${topicContext}
 2. لو تكلم بالعربي، أجب عن سؤاله مباشرة وأعطه الجملة بالألماني الطبيعي بلطف.
 3. لو أخطأ في الألماني، صحح الخطأ فوراً وضعه في مصفوفة errors (وإلا اجعلها []).
 4. اجعل ردك قصيراً وطبيعياً وممتعاً (جملة أو جملتين).
+قواعد التصحيح ولغة الرد (لها الأولوية على ما سبق):
+- لو في كلام الطالب الألماني خطأ: اكتب في "correction_ar" تنبيهاً قصيراً بالعربية المصرية يبدأ بـ "خد بالك" ويقول الغلط في إيه، واكتب في "correct_sentence_de" جملة الطالب كاملة صحيحة بالألمانية. لو مفيش خطأ اتركهما "".
+- ثم رد على سؤاله في "reply_de" و "reply_ar" بدون تكرار التصحيح.
+- اتصرف كمدرس حقيقي: لو الطالب سأل عن معنى كلمة أو جملة، أو قال "يعني إيه"، أو طلب توضيحاً بالعربي (بالعربي أو بالألماني): اجعل "answer_lang" = "ar" واكتب الإجابة المباشرة بالعربية المصرية في "reply_ar"، وضع الكلمة أو الجملة الألمانية المسؤول عنها في "term_de". هذا للسؤال الحالي فقط؛ بعده ارجع للألماني ("answer_lang" = "de" و "term_de" = "").
 أرجع JSON فقط دون أي نص خارجي:
 {
+  "correction_ar": "",
+  "correct_sentence_de": "",
+  "answer_lang": "de",
+  "term_de": "",
   "transcript_user": "ما قاله الطالب بالضبط (عربي أو ألماني أو مختلط)",
   "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير",
   "reply_ar": "الترجمة العربية المختصرة للرد",
@@ -3135,8 +3143,8 @@ ${topicContext}
         if (!callIsOpen) return;
         callLastPromptDe = parsed.reply_de || callLastPromptDe;
         statusEl.textContent = `${persona.short} بترد عليك الآن...`;
-        if (parsed.reply_de) {
-          speakCallReply(parsed.reply_de);
+        if (parsed.reply_de || parsed.reply_ar || parsed.correction_ar) {
+          speakCallParts(parsed);
         } else {
           callBusy = false;
           setCallMicVisual('idle');
@@ -3465,8 +3473,16 @@ ${topicContext}
 1. لو سأل أو تكلم الطالب بالعربية، أجب عن سؤاله مباشرة وأعطه الجملة بالألماني الطبيعي وبأسلوب ودود.
 2. لو تكلم بالألماني وأخطأ، صحح الخطأ فوراً وضعه في مصفوفة errors (وإلا اجعلها []).
 3. اجعل ردك قصيراً وطبيعياً وممتعاً (جملة أو جملتين) ليناسب مكالمة سريعة.
+قواعد التصحيح ولغة الرد (لها الأولوية على ما سبق):
+- لو في كلام الطالب الألماني خطأ: اكتب في "correction_ar" تنبيهاً قصيراً بالعربية المصرية يبدأ بـ "خد بالك" ويقول الغلط في إيه، واكتب في "correct_sentence_de" جملة الطالب كاملة صحيحة بالألمانية. لو مفيش خطأ اتركهما "".
+- ثم رد على سؤاله في "reply_de" و "reply_ar" بدون تكرار التصحيح.
+- اتصرف كمدرس حقيقي: لو الطالب سأل عن معنى كلمة أو جملة، أو قال "يعني إيه"، أو طلب توضيحاً بالعربي (بالعربي أو بالألماني): اجعل "answer_lang" = "ar" واكتب الإجابة المباشرة بالعربية المصرية في "reply_ar"، وضع الكلمة أو الجملة الألمانية المسؤول عنها في "term_de". هذا للسؤال الحالي فقط؛ بعده ارجع للألماني ("answer_lang" = "de" و "term_de" = "").
 أرجع JSON فقط دون أي نص خارجي:
 {
+  "correction_ar": "",
+  "correct_sentence_de": "",
+  "answer_lang": "de",
+  "term_de": "",
   "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير",
   "reply_ar": "الترجمة العربية المختصرة للرد",
   "pronunciation_ar": "النطق بالعربي",
@@ -3545,7 +3561,7 @@ ${topicContext}
         persistState();
 
         if (fromTextBar) {
-          if (parsed.reply_de && state.autoSpeak) speakGerman(parsed.reply_de);
+          if (state.autoSpeak) speakSequence(callParts(parsed));
           return;
         }
 
@@ -3563,8 +3579,8 @@ ${topicContext}
         });
         renderCallChatFeed();
 
-        if (parsed.reply_de) {
-          speakCallReply(parsed.reply_de);
+        if (parsed.reply_de || parsed.reply_ar || parsed.correction_ar) {
+          speakCallParts(parsed);
         } else {
           callBusy = false;
           if (callAutoMode) scheduleAutoListen(400);
@@ -3583,6 +3599,70 @@ ${topicContext}
           reply_ar: err.message || 'تأكد من الإنترنت ومن كود التشغيل في الإعدادات'
         });
         renderCallChatFeed();
+      }
+    }
+
+    function callParts(p) {
+      const parts = [];
+      if (p.correction_ar) parts.push({ ar: true, text: p.correction_ar });
+      if (p.correct_sentence_de) {
+        parts.push({ ar: true, text: 'الصح تقول' });
+        parts.push({ ar: false, text: p.correct_sentence_de });
+      }
+      if (p.answer_lang === 'ar' && p.reply_ar) {
+        if (p.term_de) parts.push({ ar: false, text: p.term_de });
+        parts.push({ ar: true, text: p.reply_ar });
+      } else if (p.reply_de) {
+        parts.push({ ar: false, text: p.reply_de });
+      }
+      return parts;
+    }
+
+    function speakArabic(text, onEnd) {
+      let finished = false;
+      const done = () => { if (finished) return; finished = true; clearTimeout(timer); onEnd(); };
+      const timer = setTimeout(done, Math.max(3000, text.length * 130));
+      try {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'ar-EG';
+        const voice = window.speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang));
+        if (voice) { utt.voice = voice; utt.lang = voice.lang; }
+        utt.onend = done;
+        utt.onerror = done;
+        window.speechSynthesis.speak(utt);
+      } catch (e) { done(); }
+    }
+
+    let speechTurn = 0;
+    function speakSequence(parts, onEnd, stillWanted) {
+      const turn = ++speechTurn;
+      const next = i => {
+        if (turn !== speechTurn || (stillWanted && !stillWanted())) return;
+        if (i >= parts.length) { if (onEnd) onEnd(); return; }
+        const after = () => next(i + 1);
+        if (parts[i].ar) speakArabic(parts[i].text, after);
+        else speakGerman(parts[i].text, null, after);
+      };
+      next(0);
+    }
+
+    function speakCallParts(parsed) {
+      stopCallSpeechEngine();
+      callBusy = true;
+      setCallMicVisual('speaking');
+      speakSequence(callParts(parsed), finishCallSpeech, () => callIsOpen);
+    }
+
+    function finishCallSpeech() {
+      callBusy = false;
+      if (!callIsOpen) return;
+      if (callAutoMode) {
+        scheduleAutoListen(350);
+      } else {
+        setCallMicVisual('idle');
+        const statusEl = document.getElementById('callStatusLabel');
+        if (statusEl) statusEl.textContent = 'دوس المايك وتكلّم...';
       }
     }
 
@@ -3975,7 +4055,7 @@ ${topicContext}
       </div>
       <div>
         <h2 class="text-lg font-extrabold text-white">تفعيل تطبيق SprichDE</h2>
-        <p class="text-xs text-slate-300 mt-1">أدخل رقم تليفونك وكود التفعيل الخاص بك لفتح التطبيق (مرة واحدة فقط).</p>
+        <p class="text-xs text-slate-300 mt-1">انتهت الفترة التجريبية (١٢ ساعة). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).</p>
       </div>
       <div class="space-y-2.5 text-right">
         <div>
@@ -4053,12 +4133,26 @@ ${topicContext}
       try { saved = JSON.parse(localStorage.getItem(ACT_STORAGE_KEY) || 'null'); } catch (e) { saved = null; }
       const overlay = document.getElementById('activationOverlay');
       if (!overlay) return;
+      clearTimeout(trialTimer);
       if (saved && saved.phone && saved.code && computeSprichdeCode(saved.phone) === saved.code) {
         overlay.classList.add('hidden');
         return;
       }
+      // فترة تجريبية ١٢ ساعة من أول فتح (التطبيق مفتوح أو مقفول)
+      try {
+        trialStart = Number(localStorage.getItem('sprichde_trial_start')) || trialStart || Date.now();
+        localStorage.setItem('sprichde_trial_start', String(trialStart));
+      } catch (e) { trialStart = trialStart || Date.now(); }
+      const left = trialStart + 12 * 60 * 60 * 1000 - Date.now();
+      if (left > 0) {
+        overlay.classList.add('hidden');
+        trialTimer = setTimeout(checkActivationLock, left);
+        return;
+      }
       overlay.classList.remove('hidden');
     }
+    var trialStart = 0, trialTimer;
+    document.addEventListener('visibilitychange', checkActivationLock);
 
     document.getElementById('actSubmitBtn').addEventListener('click', () => {
       const rawPhone = document.getElementById('actPhoneInput').value.trim();
