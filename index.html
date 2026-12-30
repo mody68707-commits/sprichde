@@ -493,6 +493,18 @@
             </button>
           </div>
 
+          <!-- Optional AI Voice Toggle (OFF by default for instant speed + saving free quota) -->
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div>
+              <p class="text-xs font-bold text-slate-800">صوت AI احترافي (أبطأ)</p>
+              <p class="text-[10px] text-slate-500">مغلق افتراضياً للنطق الفوري وتوفير رصيد الكود</p>
+            </div>
+            <button id="aiVoiceToggle" type="button" role="switch" aria-checked="false"
+              class="w-12 h-7 rounded-full bg-slate-300 relative transition p-1">
+              <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+
           <!-- Test Voice Button -->
           <button id="testVoiceBtn" type="button"
             class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
@@ -1228,6 +1240,7 @@
       selectedVoiceURI: saved.selectedVoiceURI || 'auto',
       speechRate: typeof saved.speechRate === 'number' ? saved.speechRate : 0.95,
       autoSpeak: saved.autoSpeak !== undefined ? saved.autoSpeak : true,
+      useAiVoice: saved.useAiVoice !== undefined ? saved.useAiVoice : false,
       mistakes: Array.isArray(saved.mistakes) ? saved.mistakes : [],
       messages: Array.isArray(saved.messages) && saved.messages.length ? saved.messages : [
         {
@@ -1265,6 +1278,7 @@
         selectedVoiceURI: state.selectedVoiceURI,
         speechRate: state.speechRate,
         autoSpeak: state.autoSpeak,
+        useAiVoice: state.useAiVoice,
         mistakes: state.mistakes,
         messages: state.messages.slice(-40),
         completedLessons: state.completedLessons,
@@ -1428,6 +1442,7 @@
         const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
         if (!part || !part.data) return false;
         const wavUrl = pcm16Base64ToWavUrl(part.data, 24000);
+        aiAudioCache.set(`${state.voiceGender}|${text}`, wavUrl);
         if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
         currentAudioEl = new Audio(wavUrl);
         currentAudioEl.playbackRate = rateOverride !== null ? rateOverride : state.speechRate;
@@ -1474,16 +1489,28 @@
       });
     }
 
+    const aiAudioCache = new Map();
+
     async function speakGerman(text, rateOverride = null) {
       if (!text) return;
 
-      // Priority 1: If user has Gemini API key, try natural studio-quality Male/Female German AI voice first!
-      if (state.apiKey && state.apiKey.trim().length > 10) {
+      // Optional: Studio AI voice ONLY when user explicitly enables it in Settings (cached for instant replay!)
+      if (state.useAiVoice && state.apiKey && state.apiKey.trim().length > 10) {
+        const cacheKey = `${state.voiceGender}|${text}`;
+        if (aiAudioCache.has(cacheKey)) {
+          try {
+            if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
+            currentAudioEl = new Audio(aiAudioCache.get(cacheKey));
+            currentAudioEl.playbackRate = rateOverride !== null ? rateOverride : state.speechRate;
+            await currentAudioEl.play();
+            return;
+          } catch (e) {}
+        }
         const okAi = await speakViaGeminiTTS(text, rateOverride);
         if (okAi) return;
       }
 
-      // Priority 2: Built-in browser/device speechSynthesis
+      // Default Priority 1: INSTANT Chrome / Android device voice (0ms API delay, 0 quota used!)
       if ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance !== 'undefined') {
         try {
           window.speechSynthesis.cancel();
@@ -1510,10 +1537,10 @@
         }
       }
 
-      // Priority 3: Online HTML5 Audio German TTS fallback
+      // Priority 2: Online HTML5 Audio German TTS fallback
       const okOnline = await speakViaOnlineFallback(text, rateOverride);
       if (!okOnline) {
-        showToast('الصوت يعمل تلقائياً بعد فتح التطبيق في المتصفح أو تحويله لـ APK');
+        showToast('تعذّر تشغيل الصوت الآن');
       }
     }
 
@@ -1541,6 +1568,15 @@
         ? 'w-12 h-7 rounded-full bg-indigo-600 relative transition p-1'
         : 'w-12 h-7 rounded-full bg-slate-300 relative transition p-1';
       toggle.firstElementChild.style.transform = state.autoSpeak ? 'translateX(-20px)' : 'translateX(0px)';
+
+      const aiToggle = document.getElementById('aiVoiceToggle');
+      if (aiToggle) {
+        aiToggle.setAttribute('aria-checked', String(state.useAiVoice));
+        aiToggle.className = state.useAiVoice
+          ? 'w-12 h-7 rounded-full bg-amber-500 relative transition p-1'
+          : 'w-12 h-7 rounded-full bg-slate-300 relative transition p-1';
+        aiToggle.firstElementChild.style.transform = state.useAiVoice ? 'translateX(-20px)' : 'translateX(0px)';
+      }
     }
 
     // =========================================================================
@@ -2557,6 +2593,13 @@
       state.autoSpeak = !state.autoSpeak;
       persistState();
       updateVoiceUI();
+    });
+
+    document.getElementById('aiVoiceToggle').addEventListener('click', () => {
+      state.useAiVoice = !state.useAiVoice;
+      persistState();
+      updateVoiceUI();
+      showToast(state.useAiVoice ? 'تم تفعيل صوت AI (أبطأ قليلاً ويستهلك من الكود)' : 'تم تفعيل النطق الفوري السريع ⚡');
     });
 
     document.getElementById('testVoiceBtn').addEventListener('click', () => {
