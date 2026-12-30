@@ -2773,21 +2773,50 @@
       showToast(`تم اختيار: ${SCENARIOS[nextIdx].title}`);
     });
 
-    // Live Call Screen Logic
+    // Live Two-Way Interactive Call Screen Logic (MediaRecorder + Gemini AI with Lesson Context)
     let callTimerInterval = null;
     let callSeconds = 0;
     let callStepIdx = 0;
+    let callHistory = [];
+    let callRecorder = null;
+    let callChunks = [];
+    let callStream = null;
+    let callLastPromptDe = '';
+
+    function setCallMicVisual(recording) {
+      const btn = document.getElementById('callMicBtn');
+      const ring = document.getElementById('callAvatarRing');
+      if (recording) {
+        btn.className = 'w-20 h-20 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-xl pulse-ring transition active:scale-95';
+        if (ring) ring.classList.add('animate-pulse');
+      } else {
+        btn.className = 'w-20 h-20 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95';
+        if (ring) ring.classList.remove('animate-pulse');
+      }
+    }
+
+    function stopCallRecordingTracks() {
+      if (callStream) {
+        try { callStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        callStream = null;
+      }
+      callRecorder = null;
+      setCallMicVisual(false);
+    }
 
     function renderCallStep() {
       const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
       const meta = LESSON_META[sc.id] || { code: '1.1' };
       const step = sc.steps[callStepIdx];
+      callLastPromptDe = step.promptDe;
       document.getElementById('callLessonBadge').textContent = `${meta.code} • ${callStepIdx + 1}/${sc.steps.length}`;
+      document.getElementById('callStatusLabel').textContent = 'اضغط المايك وتكلّم • ثم اضغط تاني للإرسال';
       document.getElementById('callPromptDe').textContent = step.promptDe;
       document.getElementById('callPromptAr').textContent = step.promptAr;
       document.getElementById('callGoalAr').textContent = step.goalAr;
       document.getElementById('callTargetDe').textContent = step.targetDe;
       document.getElementById('callTargetPron').textContent = step.targetPron;
+      document.getElementById('callHintBox').classList.remove('hidden');
       const fb = document.getElementById('callFeedback');
       fb.classList.add('hidden');
       updatePersonaUI();
@@ -2797,8 +2826,10 @@
     function openCallModal() {
       callStepIdx = 0;
       callSeconds = 0;
+      callHistory = [];
       document.getElementById('callTimer').textContent = '00:00';
       document.getElementById('callModal').classList.remove('hidden');
+      setCallMicVisual(false);
       renderCallStep();
       clearInterval(callTimerInterval);
       callTimerInterval = setInterval(() => {
@@ -2815,35 +2846,183 @@
     function closeCallModal() {
       clearInterval(callTimerInterval);
       callTimerInterval = null;
+      if (callRecorder && callRecorder.state === 'recording') {
+        try { callRecorder.stop(); } catch (e) {}
+      }
+      stopCallRecordingTracks();
       stopSpeechRec();
+      if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
       document.getElementById('callModal').classList.add('hidden');
       persistState();
       updateStreakAndStats();
     }
 
-    document.getElementById('startCallBtn').addEventListener('click', openCallModal);
-    document.getElementById('callEndBtn').addEventListener('click', closeCallModal);
-    document.getElementById('callSwitchToTextBtn').addEventListener('click', () => {
-      closeCallModal();
-      openScenario(state.featuredLessonId);
-    });
-    document.getElementById('callReplayBtn').addEventListener('click', () => {
+    async function sendCallAudioToGemini(audioBase64, audioMime) {
       const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
-      speakGerman(sc.steps[callStepIdx].promptDe);
-    });
-    document.getElementById('callNextBtn').addEventListener('click', () => {
-      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
-      if (callStepIdx < sc.steps.length - 1) {
-        callStepIdx++;
-        renderCallStep();
-      } else {
-        markLessonComplete(sc.id);
-        closeCallModal();
-        renderScenarioCards();
-        showToast('أنهيت المكالمة بنجاح وتم فتح الدرس التالي! 🎉');
+      const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
+      const statusEl = document.getElementById('callStatusLabel');
+      const fb = document.getElementById('callFeedback');
+      statusEl.textContent = `جاري استماع ${persona.short} والرد عليك...`;
+      fb.classList.add('hidden');
+
+      try {
+        const sysPrompt = `أنت ${persona.short} من ${persona.city}، مدرس لغة ألمانية في مكالمة صوتية تفاعلية مباشرة مع طالب مصري (مستوى ${state.level}).
+موضوع المكالمة الحالي: ${sc.title} (${sc.deTitle}).
+قواعد الرد في المكالمة:
+1. فرّغ كلام الطالب بدقة في "transcript_user" (عربي أو ألماني أو مختلط).
+2. رد ردّاً طبيعياً وممتعاً كأنكم في مكالمة حقيقية — شجّعه ثم اسأله سؤالاً قصيراً جديداً يكمل الحوار في نفس الموضوع.
+3. استخرج أي أخطاء ألمانية في كلام الطالب وأضفها في مصفوفة errors (وإلا اجعلها []).
+أرجع JSON فقط بهذا الشكل دون أي نص خارجي:
+{
+  "transcript_user": "ما قاله الطالب",
+  "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير يكمل الحوار",
+  "reply_ar": "الترجمة العربية المختصرة للرد",
+  "pronunciation_ar": "النطق بالعربي",
+  "errors": [
+    {
+      "wrong": "الخطأ",
+      "correct": "الصواب بالألمانية",
+      "category": "Der/Die/Das أو قواعد أو نطق أو مفردات",
+      "translation_ar": "الترجمة",
+      "pronunciation_ar": "النطق بالعربي",
+      "ipa": "IPA",
+      "explanation_ar": "السبب باختصار"
+    }
+  ]
+}`;
+
+        const recent = callHistory.slice(-6).map(h => ({
+          role: h.role,
+          parts: [{ text: h.text }]
+        }));
+        const contents = [
+          ...recent,
+          {
+            role: 'user',
+            parts: [
+              { inlineData: { mimeType: audioMime, data: audioBase64 } },
+              { text: 'استمع للطالب في المكالمة ورد عليه وتفاعل معه لتكملوا الحوار بالصوت.' }
+            ]
+          }
+        ];
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents,
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `خطأ (${resp.status})`);
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        let parsed = null;
+        try { parsed = JSON.parse(rawText); } catch (e) {
+          const m = rawText.match(/\{[\s\S]*\}/);
+          parsed = m ? JSON.parse(m[0]) : { reply_de: rawText, reply_ar: '', errors: [] };
+        }
+
+        // Update call screen with live two-way reply!
+        callLastPromptDe = parsed.reply_de || callLastPromptDe;
+        document.getElementById('callPromptDe').textContent = parsed.reply_de || '';
+        document.getElementById('callPromptAr').textContent = parsed.reply_ar || '';
+        document.getElementById('callGoalAr').textContent = parsed.transcript_user ? `سمعتك: "${parsed.transcript_user}"` : 'كلامك وصل بنجاح';
+        document.getElementById('callTargetDe').textContent = parsed.pronunciation_ar ? `النطق: ${parsed.pronunciation_ar}` : '';
+        document.getElementById('callTargetPron').textContent = 'اضغط المايك وجاوب لتكملوا المكالمة!';
+        statusEl.textContent = `${persona.short} بترد عليك... اضغط المايك للرد`;
+
+        callHistory.push({ role: 'user', text: parsed.transcript_user || '...' });
+        callHistory.push({ role: 'model', text: `${parsed.reply_de || ''} (${parsed.reply_ar || ''})` });
+
+        // Save any extracted mistakes to "أخطائي"
+        const errs = Array.isArray(parsed.errors) ? parsed.errors : [];
+        let savedCount = 0;
+        errs.forEach(err => {
+          if (addMistake({
+            wrong: err.wrong,
+            correct: err.correct,
+            category: err.category || 'قواعد',
+            translation_ar: err.translation_ar,
+            pronunciation_ar: err.pronunciation_ar,
+            ipa: err.ipa,
+            explanation_ar: err.explanation_ar,
+            source: `مكالمة: ${sc.title}`
+          })) savedCount++;
+        });
+
+        fb.classList.remove('hidden');
+        if (savedCount > 0) {
+          fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
+          fb.textContent = `✓ تم تصحيح وحفظ ${savedCount} خطأ في «أخطائي»: ${errs[0].correct}`;
+        } else {
+          fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          fb.textContent = '✓ ممتاز! تفاعل رائع بدون أخطاء مسجّلة';
+        }
+        updateMistakesBadge();
+        state.cardReviews = (state.cardReviews || 0) + 1;
+        persistState();
+
+        if (parsed.reply_de) speakGerman(parsed.reply_de);
+      } catch (err) {
+        statusEl.textContent = 'حصل خطأ في الرد — جرّب تتكلم تاني';
+        fb.classList.remove('hidden');
+        fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-red-500/20 text-red-200 border border-red-400/40';
+        fb.textContent = err.message || 'تأكد من الإنترنت ومن كود التشغيل في الإعدادات';
       }
-    });
-    document.getElementById('callMicBtn').addEventListener('click', () => {
+    }
+
+    async function handleCallMicTap() {
+      const statusEl = document.getElementById('callStatusLabel');
+      // If recording, stop & send!
+      if (callRecorder && callRecorder.state === 'recording') {
+        try { callRecorder.stop(); } catch (e) {}
+        return;
+      }
+
+      // If API key is configured, use REAL two-way MediaRecorder + Gemini conversation!
+      if (state.apiKey && state.apiKey.trim().length > 10 && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
+          callStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+          let chosenMime = '';
+          for (const m of mimeOpts) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
+              chosenMime = m;
+              break;
+            }
+          }
+          callRecorder = chosenMime ? new MediaRecorder(callStream, { mimeType: chosenMime }) : new MediaRecorder(callStream);
+          callChunks = [];
+          callRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) callChunks.push(ev.data);
+          };
+          callRecorder.onstop = async () => {
+            const actualMime = (callRecorder && callRecorder.mimeType ? callRecorder.mimeType : (chosenMime || 'audio/webm')).split(';')[0];
+            const blob = new Blob(callChunks, { type: actualMime });
+            stopCallRecordingTracks();
+            if (blob.size < 400) {
+              statusEl.textContent = 'التسجيل قصير جداً، اضغط وتكلّم أطول شوية';
+              return;
+            }
+            const base64 = await blobToBase64(blob);
+            sendCallAudioToGemini(base64, actualMime);
+          };
+          callRecorder.start();
+          setCallMicVisual(true);
+          statusEl.textContent = 'جاري تسجيل صوتك... اضغط المايك تاني للإرسال';
+          return;
+        } catch (e) {
+          stopCallRecordingTracks();
+          // fall through to SpeechRecognition if MediaRecorder fails
+        }
+      }
+
+      // Fallback when no API key is entered yet (scripted lesson practice)
       const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
       const step = sc.steps[callStepIdx];
       const fb = document.getElementById('callFeedback');
@@ -2869,9 +3048,32 @@
           });
         }
       }, (msg) => {
-        document.getElementById('callStatusLabel').textContent = msg;
+        statusEl.textContent = msg;
       }, document.getElementById('callMicBtn'));
+    }
+
+    document.getElementById('startCallBtn').addEventListener('click', openCallModal);
+    document.getElementById('callEndBtn').addEventListener('click', closeCallModal);
+    document.getElementById('callSwitchToTextBtn').addEventListener('click', () => {
+      closeCallModal();
+      openScenario(state.featuredLessonId);
     });
+    document.getElementById('callReplayBtn').addEventListener('click', () => {
+      speakGerman(callLastPromptDe);
+    });
+    document.getElementById('callNextBtn').addEventListener('click', () => {
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      if (callStepIdx < sc.steps.length - 1) {
+        callStepIdx++;
+        renderCallStep();
+      } else {
+        markLessonComplete(sc.id);
+        closeCallModal();
+        renderScenarioCards();
+        showToast('أنهيت المكالمة بنجاح وتم فتح الدرس التالي! 🎉');
+      }
+    });
+    document.getElementById('callMicBtn').addEventListener('click', handleCallMicTap);
 
     // Vocabulary Flashcards Modal Logic
     let activeVocabList = [];
