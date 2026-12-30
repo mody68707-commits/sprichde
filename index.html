@@ -4074,7 +4074,11 @@ ${topicContext}
         class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg transition active:scale-95">
         تفعيل وفتح التطبيق
       </button>
-      <p class="text-[11px] text-slate-400">للحصول على كود التفعيل، تواصل مع إدارة التطبيق.</p>
+      <div class="space-y-2">
+        <p class="text-xs text-slate-300">عجبك التطبيق؟ 😊 كلّمني وخد كود التفعيل بتاعك</p>
+        <a href="https://wa.me/201287634041?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D9%83%D9%88%D8%AF%20%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20SprichDE.%0A%D8%B1%D9%82%D9%85%D9%8A%20%D8%A7%D9%84%D9%84%D9%8A%20%D9%87%D9%81%D8%B9%D9%91%D9%84%20%D8%A8%D9%8A%D9%87%3A%20" target="_blank" rel="noopener" style="display:block;background:#25D366;color:#052e16" class="py-3 rounded-xl font-extrabold text-sm">راسلني على واتساب 💬</a>
+        <a href="tel:+201287634041" class="block py-2 rounded-xl border border-slate-700 text-slate-200 text-xs font-bold">📞 اتصل بيا: <span dir="ltr">01287634041</span></a>
+      </div>
     </div>
   </div>
   <script>
@@ -4180,5 +4184,26 @@ ${topicContext}
 
     checkActivationLock();
   </script>
+<div id="trialBadge" dir="rtl" style="display:none;position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:90;pointer-events:none;background:#0f172acc;color:#fbbf24;border:1px solid #fbbf2466;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700"></div>
+<script>
+(function () {
+  const badge = document.getElementById('trialBadge');
+  function tick() {
+    let start = 0, active = false;
+    try {
+      start = Number(localStorage.getItem('sprichde_trial_start')) || 0;
+      const s = JSON.parse(localStorage.getItem('sprichde_activation_v1') || 'null');
+      active = !!(s && s.code);
+    } catch (e) {}
+    const left = Math.floor((start + 12 * 3600000 - Date.now()) / 1000);
+    if (!start || active || left <= 0) { badge.style.display = 'none'; return; }
+    const two = n => String(n).padStart(2, '0');
+    badge.textContent = '⏳ فاضل في التجربة ' + two(Math.floor(left / 3600)) + ':' + two(Math.floor(left / 60) % 60) + ':' + two(left % 60);
+    badge.style.display = 'block';
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
 </body>
 </html>
