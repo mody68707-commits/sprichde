@@ -840,9 +840,13 @@
             class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95">
             🇪🇬 عربي
           </button>
+          <button id="callLangBothBtn" type="button"
+            class="text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95">
+            🌐 عربي/ألماني
+          </button>
           <button id="callAutoModeToggle" type="button"
             class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95">
-            تلقائي بدون ضغط ✓
+            رد تلقائي ✓
           </button>
         </div>
 
@@ -2922,7 +2926,10 @@
     let callAutoMode = true;
     let callIsOpen = false;
     let callBusy = false;
-    let callLang = 'de-DE'; // 'de-DE' or 'ar-EG'
+    let callLang = 'de-DE'; // 'de-DE' | 'ar-EG' | 'both'
+    let callBothRec = null;
+    let callBothStream = null;
+    let callBothChunks = [];
     let callLastPromptDe = '';
     let callCapturedText = '';
     let callRetryTimer = null;
@@ -2985,13 +2992,207 @@
     function updateCallLangUI() {
       const deBtn = document.getElementById('callLangDeBtn');
       const arBtn = document.getElementById('callLangArBtn');
-      if (!deBtn || !arBtn) return;
-      if (callLang === 'de-DE') {
-        deBtn.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95';
-        arBtn.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95';
-      } else {
-        arBtn.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95';
-        deBtn.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95';
+      const bothBtn = document.getElementById('callLangBothBtn');
+      if (!deBtn || !arBtn || !bothBtn) return;
+      const onCls = 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95';
+      const offCls = 'text-[11px] font-bold px-3 py-1 rounded-full bg-white/10 text-slate-200 border border-white/20 transition active:scale-95';
+      deBtn.className = callLang === 'de-DE' ? onCls : offCls;
+      arBtn.className = callLang === 'ar-EG' ? onCls : offCls;
+      bothBtn.className = callLang === 'both' ? onCls : offCls;
+    }
+
+    function stopCallBothRecorder() {
+      if (callBothRec && callBothRec.state === 'recording') {
+        try { callBothRec.onstop = null; callBothRec.stop(); } catch (e) {}
+      }
+      callBothRec = null;
+      if (callBothStream) {
+        try { callBothStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        callBothStream = null;
+      }
+    }
+
+    async function sendCallBothAudioToGemini(audioBase64, audioMime) {
+      if (!(state.apiKey && state.apiKey.trim().length > 10)) {
+        showToast('أضف كود التشغيل من الإعدادات لتفعيل وضع «عربي/ألماني»');
+        setCallMicVisual('idle');
+        return;
+      }
+      const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
+      const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
+      const statusEl = document.getElementById('callStatusLabel');
+      callBusy = true;
+      setCallMicVisual('thinking');
+      statusEl.textContent = `${persona.short} بتسمعك وبتجهّز الرد...`;
+
+      try {
+        const topicContext = callIsFreeMode
+          ? `المجال: ${freeCallTopic}. أجب عن أي سؤال وفي أي مجال يفتحه الطالب بحرية تامة.`
+          : `موضوع الدرس الحالي: ${sc.title} (${sc.deTitle}). ولو سأل الطالب سؤالاً خارجياً جاوب عليه بلطف.`;
+
+        const sysPrompt = `أنت ${persona.short} من ${persona.city}، مدرس لغة ألمانية في محادثة صوتية حية مع طالب مصري (مستوى ${state.level}).
+${topicContext}
+قواعد مهمة:
+1. الطالب قد يتحدث بالعربية المصرية أو الألمانية أو خليط بين اللغتين في نفس الجملة — افهمه تماماً وفرّغ كلامه بدقة في "transcript_user".
+2. لو تكلم بالعربي، أجب عن سؤاله مباشرة وأعطه الجملة بالألماني الطبيعي بلطف.
+3. لو أخطأ في الألماني، صحح الخطأ فوراً وضعه في مصفوفة errors (وإلا اجعلها []).
+4. اجعل ردك قصيراً وطبيعياً وممتعاً (جملة أو جملتين).
+أرجع JSON فقط دون أي نص خارجي:
+{
+  "transcript_user": "ما قاله الطالب بالضبط (عربي أو ألماني أو مختلط)",
+  "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير",
+  "reply_ar": "الترجمة العربية المختصرة للرد",
+  "pronunciation_ar": "النطق بالعربي",
+  "errors": [
+    {
+      "wrong": "الخطأ",
+      "correct": "الصواب بالألمانية",
+      "category": "Der/Die/Das أو قواعد أو نطق أو مفردات",
+      "translation_ar": "الترجمة",
+      "pronunciation_ar": "النطق بالعربي",
+      "ipa": "IPA",
+      "explanation_ar": "السبب باختصار"
+    }
+  ]
+}`;
+
+        const recent = callHistory.slice(-8).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
+        const contents = [
+          ...recent,
+          {
+            role: 'user',
+            parts: [
+              { inlineData: { mimeType: audioMime, data: audioBase64 } },
+              { text: 'استمع للطالب (قد يتحدث عربي أو ألماني أو الاتنين معاً) وفرّغ كلامه بدقة ثم رد عليه.' }
+            ]
+          }
+        ];
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents,
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data?.error?.message || `خطأ (${resp.status})`);
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        let parsed = null;
+        try { parsed = JSON.parse(rawText); } catch (e) {
+          const m = rawText.match(/\{[\s\S]*\}/);
+          parsed = m ? JSON.parse(m[0]) : { transcript_user: '', reply_de: rawText, reply_ar: '', errors: [] };
+        }
+
+        const spokenText = (parsed.transcript_user || 'رسالة صوتية').trim();
+        const errs = Array.isArray(parsed.errors) ? parsed.errors : [];
+        let savedCount = 0;
+        errs.forEach(err => {
+          if (addMistake({
+            wrong: err.wrong,
+            correct: err.correct,
+            category: err.category || 'قواعد',
+            translation_ar: err.translation_ar,
+            pronunciation_ar: err.pronunciation_ar,
+            ipa: err.ipa,
+            explanation_ar: err.explanation_ar,
+            source: callIsFreeMode ? 'مكالمة حرة' : `مكالمة: ${sc.title}`
+          })) savedCount++;
+        });
+        updateMistakesBadge();
+
+        callHistory.push({ role: 'user', text: spokenText });
+        callHistory.push({ role: 'model', text: `${parsed.reply_de || ''} (${parsed.reply_ar || ''})` });
+
+        callChatTurns.push({ role: 'user', text: spokenText });
+        callChatTurns.push({
+          role: 'model',
+          reply_de: parsed.reply_de || '',
+          reply_ar: parsed.reply_ar || '',
+          pronunciation_ar: parsed.pronunciation_ar || '',
+          errNote: savedCount > 0 ? `✓ صححت لك وحفظت ${savedCount} في «أخطائي»: ${errs[0].correct}` : '',
+          okNote: savedCount === 0 ? '✓ ممتاز! بدون أخطاء' : ''
+        });
+        renderCallChatFeed();
+
+        if (callIsFreeMode) {
+          freeCallLog.push({ role: 'user', text: spokenText });
+          freeCallLog.push({
+            role: 'model',
+            reply_de: parsed.reply_de || '',
+            reply_ar: parsed.reply_ar || '',
+            pronunciation_ar: parsed.pronunciation_ar || '',
+            savedCount
+          });
+          renderFreeCallLog();
+        }
+        state.cardReviews = (state.cardReviews || 0) + 1;
+        persistState();
+
+        if (!callIsOpen) return;
+        callLastPromptDe = parsed.reply_de || callLastPromptDe;
+        statusEl.textContent = `${persona.short} بترد عليك الآن...`;
+        if (parsed.reply_de) {
+          speakCallReply(parsed.reply_de);
+        } else {
+          callBusy = false;
+          setCallMicVisual('idle');
+        }
+      } catch (err) {
+        callBusy = false;
+        setCallMicVisual('idle');
+        statusEl.textContent = 'حصل خطأ في الرد — دوس المايك وجرّب تاني';
+        callChatTurns.push({ role: 'model', reply_ar: err.message || 'تأكد من الإنترنت وكود التشغيل' });
+        renderCallChatFeed();
+      }
+    }
+
+    async function startCallBothRecording() {
+      if (!callIsOpen || callBusy) return;
+      stopCallBothRecorder();
+      const statusEl = document.getElementById('callStatusLabel');
+      if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+        statusEl.textContent = 'الميكروفون غير متاح — استخدم «ألماني» أو «عربي»';
+        return;
+      }
+      try {
+        callBothStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeOpts = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+        let chosenMime = '';
+        for (const m of mimeOpts) {
+          if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) {
+            chosenMime = m;
+            break;
+          }
+        }
+        callBothRec = chosenMime ? new MediaRecorder(callBothStream, { mimeType: chosenMime }) : new MediaRecorder(callBothStream);
+        callBothChunks = [];
+        callBothRec.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) callBothChunks.push(ev.data);
+        };
+        callBothRec.onstop = async () => {
+          const actualMime = (callBothRec && callBothRec.mimeType ? callBothRec.mimeType : (chosenMime || 'audio/webm')).split(';')[0];
+          const blob = new Blob(callBothChunks, { type: actualMime });
+          stopCallBothRecorder();
+          if (!callIsOpen) return;
+          if (blob.size < 300) {
+            statusEl.textContent = 'التسجيل قصير جداً — دوس وتكلّم ثم دوس للإرسال';
+            setCallMicVisual('idle');
+            return;
+          }
+          const base64 = await blobToBase64(blob);
+          sendCallBothAudioToGemini(base64, actualMime);
+        };
+        callBothRec.start(250);
+        setCallMicVisual('listening');
+        statusEl.textContent = '🌐 سامعك عربي + ألماني... دوس المايك لما تخلص للإرسال';
+      } catch (e) {
+        stopCallBothRecorder();
+        setCallMicVisual('idle');
+        statusEl.textContent = 'اسمح بصلاحية الميكروفون ثم دوس تاني';
       }
     }
 
@@ -3000,7 +3201,7 @@
       if (!btn) return;
       if (callAutoMode) {
         btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95';
-        btn.textContent = 'تلقائي بدون ضغط ✓';
+        btn.textContent = 'رد تلقائي ✓';
       } else {
         btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-300 border border-white/20 transition active:scale-95';
         btn.textContent = 'يدوي';
@@ -3077,6 +3278,7 @@
 
     function stopCallSpeechEngine() {
       clearCallRetryTimer();
+      stopCallBothRecorder();
       if (callRec) {
         try { callRec.onend = null; callRec.onresult = null; callRec.onerror = null; callRec.abort(); } catch (e) {}
         callRec = null;
@@ -3103,6 +3305,12 @@
     function startCallListeningTurn() {
       if (!callIsOpen || callBusy) return;
       stopCallSpeechEngine();
+      if (callLang === 'both') {
+        const statusEl = document.getElementById('callStatusLabel');
+        setCallMicVisual('idle');
+        if (statusEl) statusEl.textContent = 'وضع عربي + ألماني 🌐 • دوس المايك وتكلّم بأي لغة';
+        return;
+      }
 
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       const statusEl = document.getElementById('callStatusLabel');
@@ -3495,6 +3703,22 @@ ${topicContext}
     }
 
     function handleCallMicTap() {
+      // Bilingual mode (Arabic + German mixed!) uses direct Gemini audio recording
+      if (callLang === 'both') {
+        if (callBothRec && callBothRec.state === 'recording') {
+          try { if (typeof callBothRec.requestData === 'function') callBothRec.requestData(); } catch (e) {}
+          document.getElementById('callStatusLabel').textContent = 'جاري إرسال صوتك...';
+          try { callBothRec.stop(); } catch (e) {}
+          return;
+        }
+        if (callBusy) {
+          if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
+          if (currentAudioEl) try { currentAudioEl.pause(); } catch (e) {}
+          callBusy = false;
+        }
+        startCallBothRecording();
+        return;
+      }
       if (callRec && callRecActive) {
         try { callRec.stop(); } catch (e) {}
         return;
@@ -3548,7 +3772,16 @@ ${topicContext}
     document.getElementById('callLangArBtn').addEventListener('click', () => {
       callLang = 'ar-EG';
       updateCallLangUI();
-      if (callRecActive) startCallListeningTurn();
+      stopCallSpeechEngine();
+      if (callIsOpen && !callBusy) startCallListeningTurn();
+    });
+    document.getElementById('callLangBothBtn').addEventListener('click', () => {
+      callLang = 'both';
+      updateCallLangUI();
+      stopCallSpeechEngine();
+      setCallMicVisual('idle');
+      const statusEl = document.getElementById('callStatusLabel');
+      if (statusEl) statusEl.textContent = 'وضع عربي + ألماني 🌐 • دوس المايك وتكلّم بأي لغة ثم دوس للإرسال';
     });
     document.getElementById('callAutoModeToggle').addEventListener('click', () => {
       callAutoMode = !callAutoMode;
