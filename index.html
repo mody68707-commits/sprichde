@@ -746,6 +746,9 @@
             تحدث تلقائي بدون ضغط ✓
           </button>
           <p id="callStatusLabel" class="text-xs font-bold text-slate-300">مكالمة تلقائية • اتكلّم عادي بدون ما تدوس</p>
+          <div id="callLevelWrap" class="w-36 h-1.5 rounded-full bg-white/10 overflow-hidden mt-0.5">
+            <div id="callLevelBar" class="h-full w-0 bg-gradient-to-l from-emerald-400 to-teal-300 rounded-full transition-all duration-75"></div>
+          </div>
           <p id="callPromptDe" class="text-xl font-extrabold text-white ltr mt-3 px-2 leading-snug"></p>
           <p id="callPromptAr" class="text-xs text-amber-300 mt-1.5 font-semibold"></p>
         </div>
@@ -2872,6 +2875,8 @@
       callSpeechTicks = 0;
       callSilenceMs = 0;
       callUtteranceMs = 0;
+      const bar = document.getElementById('callLevelBar');
+      if (bar) bar.style.width = '0%';
     }
 
     function stopCallStreamCompletely() {
@@ -2912,6 +2917,7 @@
           const src = callAudioCtx.createMediaStreamSource(callStream);
           callAnalyser = callAudioCtx.createAnalyser();
           callAnalyser.fftSize = 512;
+          callAnalyser.smoothingTimeConstant = 0.25;
           src.connect(callAnalyser);
         }
         return true;
@@ -2985,42 +2991,85 @@
         ? 'سامعاك... اتكلّم عادي وهرد عليك أول ما تسكت'
         : 'جاري التسجيل... اضغط المايك تاني للإرسال';
 
-      // Hands-free Voice Activity Detection (auto-stop after 1.4s pause following speech)
+      // Always wake AudioContext on Android Chrome before listening
+      if (callAudioCtx && callAudioCtx.state === 'suspended') {
+        callAudioCtx.resume().catch(() => {});
+      }
+
+      // Adaptive Hands-Free Voice Activity Detection (sensitive to normal & quiet phone mics)
       if (callAutoMode && callAnalyser) {
         const buf = new Uint8Array(callAnalyser.fftSize);
         const tickMs = 80;
         const ring = document.getElementById('callAvatarRing');
+        const bar = document.getElementById('callLevelBar');
+        let noiseSamples = [];
+        let noiseFloor = 0.004;
+        let zeroTicks = 0;
+
         callVadInterval = setInterval(() => {
           if (!callIsOpen || !callRecorder || callRecorder.state !== 'recording') {
             clearCallVad();
             return;
           }
+          if (callAudioCtx && callAudioCtx.state === 'suspended') {
+            callAudioCtx.resume().catch(() => {});
+          }
           callAnalyser.getByteTimeDomainData(buf);
           let sumSq = 0;
+          let peak = 0;
           for (let i = 0; i < buf.length; i++) {
             const v = (buf[i] - 128) / 128;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
             sumSq += v * v;
           }
           const rms = Math.sqrt(sumSq / buf.length);
+          const energy = Math.max(rms, peak * 0.45);
           callUtteranceMs += tickMs;
 
-          // Subtle ring bounce reacting to user's voice
+          // Calibrate room noise floor for the first ~320ms
+          if (noiseSamples.length < 4 && energy > 0) {
+            noiseSamples.push(energy);
+            if (noiseSamples.length === 4) {
+              const avg = noiseSamples.reduce((a, b) => a + b, 0) / 4;
+              noiseFloor = Math.min(0.025, Math.max(0.003, avg));
+            }
+          }
+
+          // Detect if Android suspended AudioContext completely
+          if (energy === 0) {
+            zeroTicks++;
+            if (zeroTicks === 18) {
+              statusEl.textContent = 'لو مش ظاهر صوت، دوس المايك مرة للبدء';
+            }
+          } else {
+            zeroTicks = 0;
+          }
+
+          // Live visual feedback (bar + subtle avatar ring bounce)
+          if (bar) {
+            const pct = Math.min(100, Math.round(energy * 1600));
+            bar.style.width = `${pct}%`;
+          }
           if (ring) {
-            const scale = 1 + Math.min(0.14, rms * 1.1);
+            const scale = 1 + Math.min(0.16, energy * 1.9);
             ring.style.transform = `scale(${scale.toFixed(3)})`;
           }
 
-          if (rms > 0.022) {
+          const startThresh = Math.max(0.011, Math.min(0.042, noiseFloor * 2.2));
+          const stayThresh = Math.max(0.0085, Math.min(0.032, noiseFloor * 1.6));
+
+          if (energy > (callHadSpeech ? stayThresh : startThresh)) {
             callSpeechTicks++;
             callSilenceMs = 0;
             if (callSpeechTicks >= 2 && !callHadSpeech) {
               callHadSpeech = true;
-              statusEl.textContent = 'بتكلّم... كمّل براحتك';
+              statusEl.textContent = 'سامعك بتتكلم... كمّل براحتك';
             }
           } else if (callHadSpeech) {
             callSilenceMs += tickMs;
-            if (callSilenceMs >= 1400) {
-              // User paused after speaking — send immediately!
+            if (callSilenceMs >= 1150) {
+              // User paused after speaking — auto-send immediately!
               try { callRecorder.stop(); } catch (e) {}
             }
           }
@@ -3297,6 +3346,8 @@
     document.getElementById('callAutoModeToggle').addEventListener('click', () => {
       callAutoMode = !callAutoMode;
       updateCallAutoModeUI();
+      const tp = document.getElementById('callTargetPron');
+      if (tp) tp.textContent = callAutoMode ? 'أول ما تخلص كلامك هرد عليك تلقائي!' : 'اضغط المايك وجاوب!';
       if (callAutoMode && callIsOpen && !callBusy && (!callRecorder || callRecorder.state !== 'recording')) {
         startCallListeningTurn();
       } else if (!callAutoMode) {
