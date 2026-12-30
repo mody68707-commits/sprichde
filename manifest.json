@@ -1,7 +1,7 @@
 {
   "id": "https://mody68707-commits.github.io/sprichde/",
-  "name": "SprichDE — تكلّم ألماني",
-  "short_name": "SprichDE",
+  "name": "sprich mit mir",
+  "short_name": "sprich mit mir",
   "description": "تطبيق صوتي تفاعلي لتعلّم اللغة الألمانية بالعربي والألماني مع تصحيح الأخطاء تلقائياً",
   "start_url": "./index.html",
   "scope": "./",
