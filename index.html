@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>sprich mit mir</title>
+  <title>SprichDE — تكلّم ألماني</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon-192.png" type="image/png" />
@@ -3966,6 +3966,125 @@ ${topicContext}
         navigator.serviceWorker.register('sw.js').catch(() => {});
       });
     }
+  </script>
+  <!-- Activation Code Lock Screen (shown once until activated with phone + unique code) -->
+  <div id="activationOverlay" class="hidden fixed inset-0 z-[100] bg-slate-950 text-white flex items-center justify-center p-5">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-white/10 p-6 shadow-2xl space-y-4 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-red-500 to-indigo-600 mx-auto flex items-center justify-center shadow-lg">
+        <span class="text-3xl">🔒</span>
+      </div>
+      <div>
+        <h2 class="text-lg font-extrabold text-white">تفعيل تطبيق SprichDE</h2>
+        <p class="text-xs text-slate-300 mt-1">أدخل رقم تليفونك وكود التفعيل الخاص بك لفتح التطبيق (مرة واحدة فقط).</p>
+      </div>
+      <div class="space-y-2.5 text-right">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">رقم التليفون</label>
+          <input id="actPhoneInput" type="tel" placeholder="01012345678"
+            class="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white ltr text-center font-bold focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-300 mb-1">كود التفعيل</label>
+          <input id="actCodeInput" type="text" placeholder="SD-XXXX-XXXX"
+            class="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white ltr text-center font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+      </div>
+      <p id="actErrorMsg" class="hidden text-xs font-bold text-red-400 bg-red-500/15 border border-red-400/30 rounded-xl px-3 py-2"></p>
+      <button id="actSubmitBtn" type="button"
+        class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg transition active:scale-95">
+        تفعيل وفتح التطبيق
+      </button>
+      <p class="text-[11px] text-slate-400">للحصول على كود التفعيل، تواصل مع إدارة التطبيق.</p>
+    </div>
+  </div>
+  <script>
+
+    // =========================================================================
+    // ACTIVATION LOCK (Phone + Unique Offline-Safe Code)
+    // =========================================================================
+
+    function normalizeActivationPhone(raw) {
+      if (!raw) return '';
+      const map = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+      let s = String(raw).replace(/[٠-٩]/g, d => map[d]).replace(/\D+/g, '');
+      if (s.startsWith('0020')) s = s.slice(4);
+      else if (s.startsWith('20') && s.length === 12) s = s.slice(2);
+      if (s.length === 10 && s.startsWith('1')) s = '0' + s;
+      return s;
+    }
+
+    function computeSprichdeCode(rawPhone) {
+      const phone = normalizeActivationPhone(rawPhone);
+      if (phone.length < 8) return '';
+      const secret = 'SPRICHDE::MODY::2026::X9K4P7';
+      const input = secret + '|' + phone + '|' + secret.split('').reverse().join('');
+      // Two independent 32-bit mixing hashes -> 8-char alphanumeric code
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < input.length; i++) {
+        const c = input.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193) >>> 0;
+        h2 ^= (c + i * 31);
+        h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+      }
+      // Extra avalanche rounds
+      h1 ^= (h1 >>> 16); h1 = Math.imul(h1, 0x7feb352d) >>> 0;
+      h2 ^= (h2 >>> 13); h2 = Math.imul(h2, 0xc2b2ae35) >>> 0;
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      let v1 = h1, v2 = h2;
+      for (let i = 0; i < 4; i++) {
+        out += alphabet[v1 % alphabet.length];
+        v1 = Math.floor(v1 / alphabet.length) ^ (i * 17);
+      }
+      out += '-';
+      for (let i = 0; i < 4; i++) {
+        out += alphabet[v2 % alphabet.length];
+        v2 = Math.floor(v2 / alphabet.length) ^ (i * 23);
+      }
+      return 'SD-' + out;
+    }
+
+    const ACT_STORAGE_KEY = 'sprichde_activation_v1';
+
+    function checkActivationLock() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(ACT_STORAGE_KEY) || 'null'); } catch (e) { saved = null; }
+      const overlay = document.getElementById('activationOverlay');
+      if (!overlay) return;
+      if (saved && saved.phone && saved.code && computeSprichdeCode(saved.phone) === saved.code) {
+        overlay.classList.add('hidden');
+        return;
+      }
+      overlay.classList.remove('hidden');
+    }
+
+    document.getElementById('actSubmitBtn').addEventListener('click', () => {
+      const rawPhone = document.getElementById('actPhoneInput').value.trim();
+      const rawCode = document.getElementById('actCodeInput').value.trim().toUpperCase().replace(/\s+/g, '');
+      const errEl = document.getElementById('actErrorMsg');
+      const phone = normalizeActivationPhone(rawPhone);
+      if (phone.length < 8) {
+        errEl.classList.remove('hidden');
+        errEl.textContent = 'اكتب رقم تليفون صحيح';
+        return;
+      }
+      const expected = computeSprichdeCode(phone);
+      if (rawCode !== expected) {
+        errEl.classList.remove('hidden');
+        errEl.textContent = 'كود التفعيل غير صحيح لهذا الرقم — تأكد من الرقم والكود';
+        return;
+      }
+      errEl.classList.add('hidden');
+      try {
+        localStorage.setItem(ACT_STORAGE_KEY, JSON.stringify({ phone, code: expected, at: Date.now() }));
+      } catch (e) {}
+      document.getElementById('activationOverlay').classList.add('hidden');
+      if (typeof showToast === 'function') showToast('تم تفعيل SprichDE بنجاح! أهلاً بك 🎉');
+    });
+
+    checkActivationLock();
   </script>
 </body>
 </html>
