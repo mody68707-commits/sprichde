@@ -178,6 +178,77 @@
 
       <!-- ===================================================== -->
       <!-- TAB 2: ROADMAP & INSTANT PRACTICE (المسار — ISSEN Style) -->
+      <!-- NEW TAB: Free Open-Topic Voice Call (mirrors Chat + Start Call across ANY topic) -->
+      <section id="tab-freecall" class="hidden fade-in px-3 py-3 space-y-3">
+        <!-- Hero Start Free Call Card -->
+        <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 shadow-xl space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                مكالمة مفتوحة بدون قيود
+              </span>
+              <h2 class="text-base font-extrabold mt-1.5">مكالمة صوتية حرة — أي مجال</h2>
+              <p class="text-[11px] text-slate-300 mt-0.5">اسأل وتكلّم في أي موضوع يعجبك بدون ضغط زراير، والمدرس هيرد عليك ويصحح أخطاءك تلقائي.</p>
+            </div>
+            <span id="freeCallHeroEmoji" class="text-3xl shrink-0">🎙️</span>
+          </div>
+
+          <!-- Optional Topic Chips (default: completely open!) -->
+          <div class="flex items-center gap-1.5 flex-wrap" id="freeTopicChips">
+            <button type="button" data-topic="مفتوح تماماً في أي مجال"
+              class="free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95">
+              موضوع مفتوح ∞
+            </button>
+            <button type="button" data-topic="الحياة اليومية والأسرة والهوايات"
+              class="free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15 transition active:scale-95">
+              حياة يومية
+            </button>
+            <button type="button" data-topic="العمل والمقابلات والسفر"
+              class="free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15 transition active:scale-95">
+              شغل وسفر
+            </button>
+            <button type="button" data-topic="التكنولوجيا والأخبار والرياضة"
+              class="free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15 transition active:scale-95">
+              أخبار ورياضة
+            </button>
+            <button type="button" data-topic="أسئلة حرة في قواعد الألماني والترجمة"
+              class="free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15 transition active:scale-95">
+              أسئلة وقواعد
+            </button>
+          </div>
+
+          <button id="startFreeCallBtn" type="button"
+            class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+            <i data-lucide="phone-call" class="w-4 h-4"></i>
+            ابدأ المكالمة الحرة الآن
+          </button>
+        </div>
+
+        <!-- Inline text/voice quick bar inside Free Call tab -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-2.5 flex items-center gap-2 shadow-sm">
+          <input id="freeCallTextInput" type="text" placeholder="أو اكتب سؤالاً في أي مجال هنا..."
+            class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <button id="freeCallSendBtn" type="button"
+            class="shrink-0 w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition active:scale-95" title="إرسال">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Transcript Log of Free Call -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold text-slate-700">سجل المكالمة الحرة</h3>
+            <button id="clearFreeCallLogBtn" type="button" class="text-[10px] font-bold text-slate-400 hover:text-red-500">مسح السجل</button>
+          </div>
+          <div id="freeCallLog" class="space-y-2.5 pb-4">
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+              دوس <strong>«ابدأ المكالمة الحرة الآن»</strong> واسأل في أي مجال — الكلام والردود والتصحيحات هتتسجل هنا تلقائي.
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="tab-practice" class="hidden fade-in px-3 py-3 space-y-3">
         <!-- Roadmap View -->
         <div id="scenarioListView" class="space-y-3">
@@ -626,25 +697,29 @@
 
     <!-- Bottom Navigation Bar -->
     <nav class="shrink-0 w-full bg-white border-t border-slate-200 z-40 nav-safe">
-      <div class="grid grid-cols-4 h-16">
+      <div class="grid grid-cols-5 h-16">
         <button type="button" data-tab="chat" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigo-600 transition">
           <i data-lucide="message-circle" class="w-5 h-5"></i>
-          <span class="text-[10px] font-bold">المحادثة</span>
+          <span class="text-[9.5px] font-bold">المحادثة</span>
+        </button>
+        <button type="button" data-tab="freecall" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 transition">
+          <i data-lucide="phone-call" class="w-5 h-5"></i>
+          <span class="text-[9.5px] font-bold">مكالمة حرة</span>
         </button>
         <button type="button" data-tab="practice" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 transition">
           <i data-lucide="book-open-check" class="w-5 h-5"></i>
-          <span class="text-[10px] font-bold">المسار</span>
+          <span class="text-[9.5px] font-bold">المسار</span>
         </button>
         <button type="button" data-tab="mistakes" class="nav-btn relative flex flex-col items-center justify-center gap-1 text-slate-400 transition">
           <span class="relative">
             <i data-lucide="alert-circle" class="w-5 h-5"></i>
             <span id="navMistakesBadge" class="hidden absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-extrabold flex items-center justify-center">0</span>
           </span>
-          <span class="text-[10px] font-bold">أخطائي</span>
+          <span class="text-[9.5px] font-bold">أخطائي</span>
         </button>
         <button type="button" data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 transition">
           <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
-          <span class="text-[10px] font-bold">الإعدادات</span>
+          <span class="text-[9.5px] font-bold">الإعدادات</span>
         </button>
       </div>
     </nav>
@@ -1631,7 +1706,7 @@
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ['chat', 'practice', 'mistakes', 'settings'].forEach(t => {
+      ['chat', 'freecall', 'practice', 'mistakes', 'settings'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (t === tabName) {
           sec.classList.remove('hidden');
@@ -1650,6 +1725,7 @@
       });
 
       if (tabName === 'mistakes') renderMistakes();
+      if (tabName === 'freecall') renderFreeCallLog();
       if (tabName === 'practice') renderScenarioCards();
       if (tabName === 'settings') updateSettingsUI();
       if (window.lucide) lucide.createIcons();
@@ -2820,12 +2896,14 @@
       showToast(`تم اختيار: ${SCENARIOS[nextIdx].title}`);
     });
 
-    // Live Two-Way Call Logic — Native Google Speech Recognition (Exact Gemini Dictation Feel!)
-    // Live word-by-word text on screen + OS noise cancellation + automatic pause-to-send + instant AI reply
+    // Live Two-Way Call Logic — Native Google Speech Recognition (Hands-Free Zero-Button + Open-Topic Free Call!)
     let callTimerInterval = null;
     let callSeconds = 0;
     let callStepIdx = 0;
     let callHistory = [];
+    let freeCallTopic = 'مفتوح تماماً في أي مجال';
+    let freeCallLog = [];
+    let callIsFreeMode = false;
     let callRec = null;
     let callRecActive = false;
     let callAutoMode = true;
@@ -2834,6 +2912,62 @@
     let callLang = 'de-DE'; // 'de-DE' or 'ar-EG'
     let callLastPromptDe = '';
     let callCapturedText = '';
+    let callRetryTimer = null;
+
+    function clearCallRetryTimer() {
+      if (callRetryTimer) {
+        clearTimeout(callRetryTimer);
+        callRetryTimer = null;
+      }
+    }
+
+    function scheduleAutoListen(delayMs = 550) {
+      clearCallRetryTimer();
+      if (!callIsOpen || callBusy || !callAutoMode) return;
+      callRetryTimer = setTimeout(() => {
+        if (callIsOpen && !callBusy && callAutoMode && !callRecActive) {
+          startCallListeningTurn();
+        }
+      }, delayMs);
+    }
+
+    function renderFreeCallLog() {
+      const container = document.getElementById('freeCallLog');
+      if (!container) return;
+      if (!freeCallLog.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500">
+          دوس <strong>«ابدأ المكالمة الحرة الآن»</strong> واسأل في أي مجال — الكلام والردود والتصحيحات هتتسجل هنا تلقائي.
+        </div>`;
+        return;
+      }
+      container.innerHTML = freeCallLog.map((item, idx) => {
+        if (item.role === 'user') {
+          return `<div class="flex justify-start">
+            <div class="max-w-[85%] rounded-2xl rounded-tr-xs bg-indigo-600 text-white px-3.5 py-2.5 text-xs font-semibold shadow-sm">${escapeHtml(item.text)}</div>
+          </div>`;
+        }
+        return `<div class="flex justify-end">
+          <div class="max-w-[92%] rounded-2xl rounded-tl-xs bg-white border border-slate-200 px-3.5 py-2.5 shadow-sm space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-sm font-extrabold text-slate-900 ltr text-left">${escapeHtml(item.reply_de || '')}</p>
+              <button type="button" data-free-play="${idx}" class="shrink-0 w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center active:scale-95">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${item.reply_ar ? `<p class="text-xs text-slate-600 font-semibold">${escapeHtml(item.reply_ar)}</p>` : ''}
+            ${item.pronunciation_ar ? `<p class="text-[11px] text-amber-700 font-semibold">النطق: ${escapeHtml(item.pronunciation_ar)}</p>` : ''}
+            ${item.savedCount > 0 ? `<p class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">✓ تم تصحيح وحفظ ${item.savedCount} خطأ في «أخطائي»</p>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      container.querySelectorAll('[data-free-play]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.freePlay);
+          if (freeCallLog[i] && freeCallLog[i].reply_de) speakGerman(freeCallLog[i].reply_de);
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
 
     function updateCallLangUI() {
       const deBtn = document.getElementById('callLangDeBtn');
@@ -2853,7 +2987,7 @@
       if (!btn) return;
       if (callAutoMode) {
         btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95';
-        btn.textContent = 'تلقائي ✓';
+        btn.textContent = 'تلقائي بدون ضغط ✓';
       } else {
         btn.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-300 border border-white/20 transition active:scale-95';
         btn.textContent = 'يدوي';
@@ -2881,6 +3015,7 @@
     }
 
     function stopCallSpeechEngine() {
+      clearCallRetryTimer();
       if (callRec) {
         try { callRec.onend = null; callRec.onresult = null; callRec.onerror = null; callRec.abort(); } catch (e) {}
         callRec = null;
@@ -2921,16 +3056,16 @@
       try {
         callRec = new SpeechRec();
         callRec.lang = callLang;
-        callRec.continuous = false;     // OS auto-stops as soon as you pause speaking (just like Gemini!)
-        callRec.interimResults = true;  // Shows words LIVE on screen as you speak!
+        callRec.continuous = false;
+        callRec.interimResults = true;
         callRec.maxAlternatives = 1;
 
         callRec.onstart = () => {
           callRecActive = true;
           setCallMicVisual('listening');
           statusEl.textContent = callLang === 'ar-EG'
-            ? 'سامعك بالعربي... اتكلّم والكلام هيتكتب لحظياً'
-            : 'سامعك بالألماني... اتكلّم والكلام هيتكتب لحظياً';
+            ? 'سامعك بالعربي... اسأل سؤالك وهرد تلقائي'
+            : 'سامعك بالألماني... اسأل أو جاوب وهرد تلقائي';
         };
 
         callRec.onresult = (event) => {
@@ -2952,12 +3087,20 @@
           if (err === 'not-allowed' || err === 'service-not-allowed') {
             statusEl.textContent = 'اسمح بصلاحية الميكروفون للتطبيق أولاً';
             setCallMicVisual('idle');
-          } else if (err === 'no-speech') {
-            statusEl.textContent = 'مسمعتش كلام — دوس المايك وجرّب تاني';
-            setCallMicVisual('idle');
-          } else if (err !== 'aborted') {
-            statusEl.textContent = 'دوس المايك وتكلّم مرة تانية';
-            setCallMicVisual('idle');
+            return;
+          }
+          if (err === 'no-speech' && callAutoMode && callIsOpen && !callBusy) {
+            // Silently keep listening hands-free with zero button presses!
+            scheduleAutoListen(500);
+            return;
+          }
+          if (err !== 'aborted') {
+            if (callAutoMode && callIsOpen && !callBusy) {
+              scheduleAutoListen(900);
+            } else {
+              statusEl.textContent = 'دوس المايك وتكلّم مرة تانية';
+              setCallMicVisual('idle');
+            }
           }
         };
 
@@ -2969,6 +3112,9 @@
           if (spoken.length > 0) {
             sentAlready = true;
             handleCallTranscriptReady(spoken);
+          } else if (callAutoMode && !callBusy) {
+            // Zero-button continuous mode: automatically restart listening!
+            scheduleAutoListen(500);
           } else {
             setCallMicVisual('idle');
             statusEl.textContent = 'دوس المايك وتكلّم...';
@@ -2978,19 +3124,23 @@
         callRec.start();
       } catch (e) {
         callRecActive = false;
-        setCallMicVisual('idle');
-        statusEl.textContent = 'دوس المايك لبدء الكلام';
+        if (callAutoMode && callIsOpen && !callBusy) {
+          scheduleAutoListen(900);
+        } else {
+          setCallMicVisual('idle');
+          statusEl.textContent = 'دوس المايك لبدء الكلام';
+        }
       }
     }
 
-    async function handleCallTranscriptReady(spokenText) {
+    async function handleCallTranscriptReady(spokenText, fromTextBar = false) {
       const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
       const step = sc.steps[callStepIdx];
       const fb = document.getElementById('callFeedback');
       const statusEl = document.getElementById('callStatusLabel');
 
-      // If no API key, do instant scripted comparison
-      if (!(state.apiKey && state.apiKey.trim().length > 10)) {
+      // If no API key and inside a lesson, do instant scripted comparison
+      if (!callIsFreeMode && !fromTextBar && !(state.apiKey && state.apiKey.trim().length > 10)) {
         const res = compareSentences(spokenText, step.targetDe);
         fb.classList.remove('hidden');
         if (res.score >= 80) {
@@ -3010,25 +3160,37 @@
             explanationAr: step.noteAr,
             source: sc.title
           });
-          setCallMicVisual('idle');
+          if (callAutoMode) scheduleAutoListen(1200);
+          else setCallMicVisual('idle');
         }
         return;
       }
 
-      // Send clean text to Gemini (SUPER FAST — ~0.6s response!)
-      callBusy = true;
-      setCallMicVisual('thinking');
-      const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
-      statusEl.textContent = `${persona.short} بتجهّز الرد...`;
-      fb.classList.add('hidden');
+      if (!(state.apiKey && state.apiKey.trim().length > 10)) {
+        showToast('أضف كود التشغيل من تبويب الإعدادات أولاً');
+        return;
+      }
+
+      if (!fromTextBar) {
+        callBusy = true;
+        setCallMicVisual('thinking');
+        const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
+        statusEl.textContent = `${persona.short} بتجهّز الرد...`;
+        fb.classList.add('hidden');
+      }
 
       try {
-        const sysPrompt = `أنت ${persona.short} من ${persona.city}، مدرس لغة ألمانية في مكالمة صوتية حية ومباشرة مع طالب مصري (مستوى ${state.level}).
-موضوع المكالمة: ${sc.title} (${sc.deTitle}).
+        const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
+        const topicContext = (callIsFreeMode || fromTextBar)
+          ? `المجال: ${freeCallTopic}. أجب عن أي سؤال وفي أي مجال يفتحه الطالب بحرية تامة دون التقيد بموضوع واحد.`
+          : `موضوع الدرس الحالي: ${sc.title} (${sc.deTitle}). ولو سأل الطالب سؤالاً خارجياً، جاوب عليه بلطف وكمّل الحوار معه.`;
+
+        const sysPrompt = `أنت ${persona.short} من ${persona.city}، مدرس لغة ألمانية في محادثة صوتية حية مع طالب مصري (مستوى ${state.level}).
+${topicContext}
 قواعد مهمة:
-1. لو كتب/قال الطالب بالعربية، قل له كيف يقول جملته بالألماني بلطف، ثم رد عليه بالألماني الطبيعي واسأله سؤالاً قصيراً جداً يكمل الحوار.
+1. لو سأل أو تكلم الطالب بالعربية، أجب عن سؤاله مباشرة وأعطه الجملة بالألماني الطبيعي وبأسلوب ودود.
 2. لو تكلم بالألماني وأخطأ، صحح الخطأ فوراً وضعه في مصفوفة errors (وإلا اجعلها []).
-3. اجعل ردك قصيراً وسريعاً (جملة أو جملتين) ليناسب مكالمة سريعة.
+3. اجعل ردك قصيراً وطبيعياً وممتعاً (جملة أو جملتين) ليناسب مكالمة سريعة.
 أرجع JSON فقط دون أي نص خارجي:
 {
   "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير",
@@ -3047,7 +3209,7 @@
   ]
 }`;
 
-        const recent = callHistory.slice(-6).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
+        const recent = callHistory.slice(-8).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
         const contents = [
           ...recent,
           { role: 'user', parts: [{ text: spokenText }] }
@@ -3073,19 +3235,6 @@
           parsed = m ? JSON.parse(m[0]) : { reply_de: rawText, reply_ar: '', errors: [] };
         }
 
-        if (!callIsOpen) return;
-
-        callLastPromptDe = parsed.reply_de || callLastPromptDe;
-        document.getElementById('callPromptDe').textContent = parsed.reply_de || '';
-        document.getElementById('callPromptAr').textContent = parsed.reply_ar || '';
-        document.getElementById('callGoalAr').textContent = `سمعتك: "${spokenText}"`;
-        document.getElementById('callTargetDe').textContent = parsed.pronunciation_ar ? `النطق: ${parsed.pronunciation_ar}` : '';
-        document.getElementById('callTargetPron').textContent = callAutoMode ? 'أول ما أخلص كلام هيفتح المايك تلقائي' : 'دوس المايك للرد!';
-        statusEl.textContent = `${persona.short} بترد عليك الآن...`;
-
-        callHistory.push({ role: 'user', text: spokenText });
-        callHistory.push({ role: 'model', text: `${parsed.reply_de || ''} (${parsed.reply_ar || ''})` });
-
         const errs = Array.isArray(parsed.errors) ? parsed.errors : [];
         let savedCount = 0;
         errs.forEach(err => {
@@ -3097,9 +3246,44 @@
             pronunciation_ar: err.pronunciation_ar,
             ipa: err.ipa,
             explanation_ar: err.explanation_ar,
-            source: `مكالمة: ${sc.title}`
+            source: (callIsFreeMode || fromTextBar) ? 'مكالمة حرة' : `مكالمة: ${sc.title}`
           })) savedCount++;
         });
+        updateMistakesBadge();
+
+        callHistory.push({ role: 'user', text: spokenText });
+        callHistory.push({ role: 'model', text: `${parsed.reply_de || ''} (${parsed.reply_ar || ''})` });
+
+        // Log into Free Call tab feed when in Free Mode or sent from Free Call text bar
+        if (callIsFreeMode || fromTextBar) {
+          freeCallLog.push({ role: 'user', text: spokenText });
+          freeCallLog.push({
+            role: 'model',
+            reply_de: parsed.reply_de || '',
+            reply_ar: parsed.reply_ar || '',
+            pronunciation_ar: parsed.pronunciation_ar || '',
+            savedCount
+          });
+          renderFreeCallLog();
+        }
+
+        state.cardReviews = (state.cardReviews || 0) + 1;
+        persistState();
+
+        if (fromTextBar) {
+          if (parsed.reply_de && state.autoSpeak) speakGerman(parsed.reply_de);
+          return;
+        }
+
+        if (!callIsOpen) return;
+
+        callLastPromptDe = parsed.reply_de || callLastPromptDe;
+        document.getElementById('callPromptDe').textContent = parsed.reply_de || '';
+        document.getElementById('callPromptAr').textContent = parsed.reply_ar || '';
+        document.getElementById('callGoalAr').textContent = `سمعتك: "${spokenText}"`;
+        document.getElementById('callTargetDe').textContent = parsed.pronunciation_ar ? `النطق: ${parsed.pronunciation_ar}` : '';
+        document.getElementById('callTargetPron').textContent = callAutoMode ? 'اسأل سؤالك التالي تلقائياً!' : 'دوس المايك للرد!';
+        statusEl.textContent = `${persona.short} بترد عليك الآن...`;
 
         fb.classList.remove('hidden');
         if (savedCount > 0) {
@@ -3107,20 +3291,21 @@
           fb.textContent = `✓ صححت لك وحفظت ${savedCount} في «أخطائي»: ${errs[0].correct}`;
         } else {
           fb.className = 'w-full max-w-xs p-2.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-          fb.textContent = '✓ ممتاز! رد رائع بدون أخطاء';
+          fb.textContent = '✓ ممتاز! تفاعل رائع بدون أخطاء';
         }
-        updateMistakesBadge();
-        state.cardReviews = (state.cardReviews || 0) + 1;
-        persistState();
 
         if (parsed.reply_de) {
           speakCallReply(parsed.reply_de);
         } else {
           callBusy = false;
-          if (callAutoMode) startCallListeningTurn();
+          if (callAutoMode) scheduleAutoListen(400);
           else setCallMicVisual('idle');
         }
       } catch (err) {
+        if (fromTextBar) {
+          showToast(err.message || 'تعذّر الاتصال — تأكد من كود التشغيل والإنترنت');
+          return;
+        }
         callBusy = false;
         setCallMicVisual('idle');
         statusEl.textContent = 'حصل خطأ في الرد — دوس المايك وجرّب تاني';
@@ -3138,9 +3323,7 @@
         callBusy = false;
         if (!callIsOpen) return;
         if (callAutoMode) {
-          setTimeout(() => {
-            if (callIsOpen && !callBusy && callAutoMode) startCallListeningTurn();
-          }, 350);
+          scheduleAutoListen(350);
         } else {
           setCallMicVisual('idle');
           const statusEl = document.getElementById('callStatusLabel');
@@ -3150,13 +3333,33 @@
     }
 
     function renderCallStep() {
+      showCallLiveText('');
+      if (callIsFreeMode) {
+        const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
+        const greetingDe = 'Hallo! Worüber möchtest du heute sprechen?';
+        callLastPromptDe = greetingDe;
+        document.getElementById('callLessonBadge').textContent = 'مكالمة حرة ∞';
+        document.getElementById('callStatusLabel').textContent = 'اسأل في أي مجال بدون ما تدوس زراير...';
+        document.getElementById('callPromptDe').textContent = greetingDe;
+        document.getElementById('callPromptAr').textContent = 'أهلاً! تحب نتكلم في إيه النهارده؟ (أي مجال مفتوح)';
+        document.getElementById('callGoalAr').textContent = `المجال: ${freeCallTopic}`;
+        document.getElementById('callTargetDe').textContent = 'اسأل أي سؤال بالعربي أو الألماني';
+        document.getElementById('callTargetPron').textContent = 'أول ما تخلص كلام هرد عليك تلقائياً!';
+        document.getElementById('callHintBox').classList.remove('hidden');
+        document.getElementById('callFeedback').classList.add('hidden');
+        updatePersonaUI();
+        updateCallLangUI();
+        updateCallAutoModeUI();
+        speakCallReply(greetingDe);
+        return;
+      }
+
       const sc = SCENARIOS.find(s => s.id === state.featuredLessonId) || SCENARIOS[0];
       const meta = LESSON_META[sc.id] || { code: '1.1' };
       const step = sc.steps[callStepIdx];
       callLastPromptDe = step.promptDe;
-      showCallLiveText('');
       document.getElementById('callLessonBadge').textContent = `${meta.code} • ${callStepIdx + 1}/${sc.steps.length}`;
-      document.getElementById('callStatusLabel').textContent = 'استمع للتحية وبعدها اتكلّم...';
+      document.getElementById('callStatusLabel').textContent = 'استمع وبعدها اسأل أو جاوب تلقائياً...';
       document.getElementById('callPromptDe').textContent = step.promptDe;
       document.getElementById('callPromptAr').textContent = step.promptAr;
       document.getElementById('callGoalAr').textContent = step.goalAr;
@@ -3170,13 +3373,17 @@
       speakCallReply(step.promptDe);
     }
 
-    function openCallModal() {
+    function openCallModal(isFree = false) {
+      callIsFreeMode = Boolean(isFree);
       callIsOpen = true;
       callBusy = false;
+      callAutoMode = true;
       callStepIdx = 0;
       callSeconds = 0;
       callHistory = [];
       document.getElementById('callTimer').textContent = '00:00';
+      document.getElementById('callSwitchToTextBtn').textContent = callIsFreeMode ? 'رجوع للسجل' : 'وضع الكتابة';
+      document.getElementById('callNextBtn').classList.toggle('hidden', callIsFreeMode);
       document.getElementById('callModal').classList.remove('hidden');
       updateCallLangUI();
       updateCallAutoModeUI();
@@ -3208,12 +3415,10 @@
     }
 
     function handleCallMicTap() {
-      // If currently listening, stop gently so onend sends what was said
       if (callRec && callRecActive) {
         try { callRec.stop(); } catch (e) {}
         return;
       }
-      // If tutor is speaking, interrupt and listen immediately!
       if (callBusy) {
         if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
         if (currentAudioEl) try { currentAudioEl.pause(); } catch (e) {}
@@ -3221,6 +3426,39 @@
       }
       startCallListeningTurn();
     }
+
+    // Topic chips inside Free Call tab
+    document.querySelectorAll('.free-topic-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        freeCallTopic = chip.dataset.topic || 'مفتوح تماماً في أي مجال';
+        document.querySelectorAll('.free-topic-chip').forEach(c => {
+          c.className = 'free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-200 border border-white/15 transition active:scale-95';
+        });
+        chip.className = 'free-topic-chip text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 transition active:scale-95';
+        showToast(`تم اختيار: ${freeCallTopic}`);
+      });
+    });
+
+    document.getElementById('startFreeCallBtn').addEventListener('click', () => openCallModal(true));
+    document.getElementById('freeCallSendBtn').addEventListener('click', () => {
+      const inp = document.getElementById('freeCallTextInput');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      inp.value = '';
+      handleCallTranscriptReady(txt, true);
+    });
+    document.getElementById('freeCallTextInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('freeCallSendBtn').click();
+      }
+    });
+    document.getElementById('clearFreeCallLogBtn').addEventListener('click', () => {
+      freeCallLog = [];
+      callHistory = [];
+      renderFreeCallLog();
+      showToast('تم مسح سجل المكالمة الحرة');
+    });
 
     document.getElementById('callLangDeBtn').addEventListener('click', () => {
       callLang = 'de-DE';
@@ -3237,13 +3475,17 @@
       updateCallAutoModeUI();
       if (callAutoMode && callIsOpen && !callBusy && !callRecActive) {
         startCallListeningTurn();
+      } else if (!callAutoMode) {
+        clearCallRetryTimer();
       }
     });
-    document.getElementById('startCallBtn').addEventListener('click', openCallModal);
+    document.getElementById('startCallBtn').addEventListener('click', () => openCallModal(false));
     document.getElementById('callEndBtn').addEventListener('click', closeCallModal);
     document.getElementById('callSwitchToTextBtn').addEventListener('click', () => {
+      const wasFree = callIsFreeMode;
       closeCallModal();
-      openScenario(state.featuredLessonId);
+      if (wasFree) switchTab('freecall');
+      else openScenario(state.featuredLessonId);
     });
     document.getElementById('callReplayBtn').addEventListener('click', () => {
       speakCallReply(callLastPromptDe);
