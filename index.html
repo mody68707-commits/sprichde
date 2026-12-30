@@ -2917,8 +2917,14 @@
           const src = callAudioCtx.createMediaStreamSource(callStream);
           callAnalyser = callAudioCtx.createAnalyser();
           callAnalyser.fftSize = 512;
-          callAnalyser.smoothingTimeConstant = 0.25;
+          callAnalyser.smoothingTimeConstant = 0.2;
+          // Critical Chrome Android fix: connect through a zero-gain node to destination
+          // so Chromium actually pulls live audio frames through the AnalyserNode.
+          const silentGain = callAudioCtx.createGain();
+          silentGain.gain.value = 0;
           src.connect(callAnalyser);
+          callAnalyser.connect(silentGain);
+          silentGain.connect(callAudioCtx.destination);
         }
         return true;
       } catch (e) {
@@ -2984,7 +2990,7 @@
         await sendCallAudioToGemini(base64, actualMime);
       };
 
-      callRecorder.start();
+      callRecorder.start(250);
       setCallMicVisual('listening');
       const statusEl = document.getElementById('callStatusLabel');
       statusEl.textContent = callAutoMode
@@ -3036,11 +3042,11 @@
             }
           }
 
-          // Detect if Android suspended AudioContext completely
+          // Detect if Android muted/suspended AnalyserNode; use encoded audio chunk growth as fallback
           if (energy === 0) {
             zeroTicks++;
-            if (zeroTicks === 18) {
-              statusEl.textContent = 'لو مش ظاهر صوت، دوس المايك مرة للبدء';
+            if (zeroTicks === 20 && !callHadSpeech) {
+              statusEl.textContent = 'الاستماع التلقائي بيحاول يلتقط الصوت... أو دوس المايك للإرسال';
             }
           } else {
             zeroTicks = 0;
