@@ -741,10 +741,16 @@
           </div>
         </div>
         <div class="flex flex-col items-center gap-1.5">
-          <button id="callAutoModeToggle" type="button"
-            class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95">
-            تحدث تلقائي بدون ضغط ✓
-          </button>
+          <div class="flex items-center gap-1.5 flex-wrap justify-center">
+            <button id="callAutoModeToggle" type="button"
+              class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition active:scale-95">
+              تحدث تلقائي بدون ضغط ✓
+            </button>
+            <button id="callSensToggle" type="button" title="حساسية المايك"
+              class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40 transition active:scale-95">
+              حساسية: صوت عالي
+            </button>
+          </div>
           <p id="callStatusLabel" class="text-xs font-bold text-slate-300">مكالمة تلقائية • اتكلّم عادي بدون ما تدوس</p>
           <div id="callLevelWrap" class="w-36 h-1.5 rounded-full bg-white/10 overflow-hidden mt-0.5">
             <div id="callLevelBar" class="h-full w-0 bg-gradient-to-l from-emerald-400 to-teal-300 rounded-full transition-all duration-75"></div>
@@ -2824,6 +2830,14 @@
     let callAnalyser = null;
     let callVadInterval = null;
     let callAutoMode = true;
+    // Mic sensitivity presets: 'loud' (ignores background noise), 'medium', 'quiet'
+    const CALL_SENS_PRESETS = {
+      loud:   { label: 'حساسية: صوت عالي', startMin: 0.055, stayMin: 0.038, multStart: 3.0, multStay: 2.2, ticks: 3, barScale: 650 },
+      medium: { label: 'حساسية: متوسطة',   startMin: 0.032, stayMin: 0.022, multStart: 2.5, multStay: 1.8, ticks: 2, barScale: 900 },
+      quiet:  { label: 'حساسية: صوت هادي', startMin: 0.015, stayMin: 0.010, multStart: 2.1, multStay: 1.5, ticks: 2, barScale: 1300 }
+    };
+    const CALL_SENS_ORDER = ['loud', 'medium', 'quiet'];
+    let callSensMode = 'loud';
     let callIsOpen = false;
     let callBusy = false; // true while Gemini is replying or tutor is speaking
     let callHadSpeech = false;
@@ -2834,7 +2848,16 @@
     let callLastPromptDe = '';
     let callLastChosenMime = '';
 
+    function updateCallSensUI() {
+      const btn = document.getElementById('callSensToggle');
+      if (!btn) return;
+      const preset = CALL_SENS_PRESETS[callSensMode] || CALL_SENS_PRESETS.loud;
+      btn.textContent = preset.label;
+      btn.classList.toggle('hidden', !callAutoMode);
+    }
+
     function updateCallAutoModeUI() {
+      updateCallSensUI();
       const btn = document.getElementById('callAutoModeToggle');
       if (!btn) return;
       if (callAutoMode) {
@@ -3065,29 +3088,33 @@
             }
           }
 
+          const preset = CALL_SENS_PRESETS[callSensMode] || CALL_SENS_PRESETS.loud;
           if (bar) {
-            const pct = Math.min(100, Math.round(energy * 1600));
+            const pct = Math.min(100, Math.round(energy * preset.barScale));
             bar.style.width = `${pct}%`;
           }
           if (ring) {
-            const scale = 1 + Math.min(0.16, energy * 1.9);
+            const scale = 1 + Math.min(0.16, energy * 1.6);
             ring.style.transform = `scale(${scale.toFixed(3)})`;
           }
 
-          const startThresh = Math.max(0.011, Math.min(0.042, noiseFloor * 2.2));
-          const stayThresh = Math.max(0.0085, Math.min(0.032, noiseFloor * 1.6));
+          const startThresh = Math.max(preset.startMin, Math.min(0.16, noiseFloor * preset.multStart));
+          const stayThresh = Math.max(preset.stayMin, Math.min(0.11, noiseFloor * preset.multStay));
 
           if (energy > (callHadSpeech ? stayThresh : startThresh)) {
             callSpeechTicks++;
             callSilenceMs = 0;
-            if (callSpeechTicks >= 2 && !callHadSpeech) {
+            if (callSpeechTicks >= preset.ticks && !callHadSpeech) {
               callHadSpeech = true;
-              statusEl.textContent = 'بتكلّم... كمّل براحتك';
+              statusEl.textContent = 'سامعك... كمّل كلامك';
             }
-          } else if (callHadSpeech) {
-            callSilenceMs += tickMs;
-            if (callSilenceMs >= 1200) {
-              stopAndSendCurrentRecording(false);
+          } else {
+            if (!callHadSpeech) callSpeechTicks = 0;
+            else {
+              callSilenceMs += tickMs;
+              if (callSilenceMs >= 1000) {
+                stopAndSendCurrentRecording(false);
+              }
             }
           }
 
@@ -3354,6 +3381,12 @@
       }, document.getElementById('callMicBtn'));
     }
 
+    document.getElementById('callSensToggle').addEventListener('click', () => {
+      const idx = CALL_SENS_ORDER.indexOf(callSensMode);
+      callSensMode = CALL_SENS_ORDER[(idx + 1) % CALL_SENS_ORDER.length];
+      updateCallSensUI();
+      showToast(`تم ضبط ${CALL_SENS_PRESETS[callSensMode].label}`);
+    });
     document.getElementById('callAutoModeToggle').addEventListener('click', () => {
       callAutoMode = !callAutoMode;
       updateCallAutoModeUI();
