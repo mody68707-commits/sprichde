@@ -866,7 +866,7 @@
             class="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition active:scale-95">
             <i data-lucide="volume-2" class="w-5 h-5"></i>
           </button>
-          <button id="callMicBtn" type="button" title="تحدّث"
+          <button id="callMicBtn" type="button" title="تحدّث" style="touch-action: none; -webkit-user-select: none; user-select: none;"
             class="w-16 h-16 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-400/20 transition active:scale-95">
             <i data-lucide="mic" class="w-7 h-7"></i>
           </button>
@@ -3188,7 +3188,7 @@ ${topicContext}
         };
         callBothRec.start(250);
         setCallMicVisual('listening');
-        statusEl.textContent = '🌐 سامعك عربي + ألماني... دوس المايك لما تخلص للإرسال';
+        statusEl.textContent = '🎙️ جاري التسجيل (عربي/ألماني)... ارفع إيدك للإرسال';
       } catch (e) {
         stopCallBothRecorder();
         setCallMicVisual('idle');
@@ -3308,7 +3308,7 @@ ${topicContext}
       if (callLang === 'both') {
         const statusEl = document.getElementById('callStatusLabel');
         setCallMicVisual('idle');
-        if (statusEl) statusEl.textContent = 'وضع عربي + ألماني 🌐 • دوس المايك وتكلّم بأي لغة';
+        if (statusEl) statusEl.textContent = '🌐 عربي/ألماني • اضغط مطوّلاً للتسجيل وارفع إيدك للإرسال';
         return;
       }
 
@@ -3781,7 +3781,7 @@ ${topicContext}
       stopCallSpeechEngine();
       setCallMicVisual('idle');
       const statusEl = document.getElementById('callStatusLabel');
-      if (statusEl) statusEl.textContent = 'وضع عربي + ألماني 🌐 • دوس المايك وتكلّم بأي لغة ثم دوس للإرسال';
+      if (statusEl) statusEl.textContent = '🌐 عربي/ألماني • اضغط مطوّلاً للتسجيل وارفع إيدك للإرسال ثم دوس للإرسال';
     });
     document.getElementById('callAutoModeToggle').addEventListener('click', () => {
       callAutoMode = !callAutoMode;
@@ -3816,7 +3816,56 @@ ${topicContext}
         showToast('أنهيت المكالمة بنجاح وتم فتح الدرس التالي! 🎉');
       }
     });
-    document.getElementById('callMicBtn').addEventListener('click', handleCallMicTap);
+    // Press-and-Hold (WhatsApp voice-note style!) for bilingual 🌐 عربي/ألماني mode
+    let callHoldActive = false;
+    let callHoldDownAt = 0;
+    const callMicEl = document.getElementById('callMicBtn');
+
+    function finishHoldRecording() {
+      if (!callHoldActive) return;
+      callHoldActive = false;
+      if (callLang === 'both' && callBothRec && callBothRec.state === 'recording') {
+        const heldMs = Date.now() - callHoldDownAt;
+        if (heldMs < 250) {
+          // Very quick tap — cancel tiny empty click and remind user to hold
+          stopCallBothRecorder();
+          setCallMicVisual('idle');
+          const statusEl = document.getElementById('callStatusLabel');
+          if (statusEl) statusEl.textContent = 'خليك دايس على المايك وانت بتتكلم وارفع إيدك للإرسال';
+          return;
+        }
+        try { if (typeof callBothRec.requestData === 'function') callBothRec.requestData(); } catch (e) {}
+        document.getElementById('callStatusLabel').textContent = 'جاري إرسال صوتك...';
+        try { callBothRec.stop(); } catch (e) {}
+      }
+    }
+
+    callMicEl.addEventListener('pointerdown', (e) => {
+      if (callLang !== 'both') return;
+      e.preventDefault();
+      callHoldActive = true;
+      callHoldDownAt = Date.now();
+      if (callBusy) {
+        if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (err) {}
+        if (currentAudioEl) try { currentAudioEl.pause(); } catch (err) {}
+        callBusy = false;
+      }
+      startCallBothRecording();
+    });
+    callMicEl.addEventListener('pointerup', finishHoldRecording);
+    callMicEl.addEventListener('pointercancel', finishHoldRecording);
+    callMicEl.addEventListener('pointerleave', finishHoldRecording);
+    callMicEl.addEventListener('contextmenu', (e) => {
+      if (callLang === 'both') e.preventDefault();
+    });
+
+    callMicEl.addEventListener('click', (e) => {
+      if (callLang === 'both') {
+        e.preventDefault();
+        return; // handled by press-and-hold pointer events
+      }
+      handleCallMicTap();
+    });
 
     // Vocabulary Flashcards Modal Logic
     let activeVocabList = [];
