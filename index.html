@@ -1526,7 +1526,7 @@
       return URL.createObjectURL(new Blob([wavBuf], { type: 'audio/wav' }));
     }
 
-    async function speakViaGeminiTTS(text, rateOverride = null) {
+    async function speakViaGeminiTTS(text, rateOverride = null, arabic = false) {
       if (!state.apiKey || state.apiKey.trim().length < 10) return false;
       try {
         const voiceName = state.voiceGender === 'male' ? 'Orus' : 'Kore';
@@ -1535,7 +1535,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: `Lies diesen deutschen Satz klar und natürlich vor: ${text}` }] }],
+            contents: [{ parts: [{ text: arabic ? `اقرأ هذا الكلام بالعربية المصرية بوضوح: ${text}` : `Lies diesen deutschen Satz klar und natürlich vor: ${text}` }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: {
@@ -3235,7 +3235,15 @@ ${topicContext}
           </div>`;
         }
         const persona = PERSONAS[state.voiceGender] || PERSONAS.female;
-        return `<div class="flex justify-end fade-in">
+        const fix = (t.correction_ar || t.correct_de) ? `<div class="flex justify-end fade-in">
+          <div style="max-width:92%;background:#451a03;border:1px solid #f59e0b;border-radius:16px;padding:10px 14px">
+            <p style="font-size:11px;font-weight:700;color:#fbbf24">✏️ التصحيح</p>
+            <p dir="rtl" style="font-size:13px;color:#fef3c7">${escapeHtml(t.correction_ar)}</p>
+            ${t.correct_de ? `<p dir="ltr" style="font-size:15px;font-weight:800;color:#fff;text-align:left">${escapeHtml(t.correct_de)}</p>` : ''}
+          </div>
+        </div>` : '';
+        if (t.waiting && idx === callChatTurns.length - 1) return fix;
+        return fix + `<div class="flex justify-end fade-in">
           <div class="max-w-[92%] rounded-2xl rounded-tl-xs bg-slate-800/95 border border-white/10 px-3.5 py-2.5 shadow-md space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -3618,7 +3626,17 @@ ${topicContext}
       return parts;
     }
 
-    function speakArabic(text, onEnd) {
+    async function speakArabic(text, onEnd) {
+      const turn = speechTurn;
+      if (state.useAiVoice && state.apiKey && state.apiKey.trim().length > 10) {
+        const ok = await speakViaGeminiTTS(text, 1, true);
+        if (turn !== speechTurn) return;
+        if (ok && currentAudioEl) {
+          currentAudioEl.onended = onEnd;
+          currentAudioEl.onerror = onEnd;
+          return;
+        }
+      }
       let finished = false;
       const done = () => { if (finished) return; finished = true; clearTimeout(timer); onEnd(); };
       const timer = setTimeout(done, Math.max(3000, text.length * 130));
@@ -3626,7 +3644,10 @@ ${topicContext}
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = 'ar-EG';
-        const voice = window.speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang));
+        // أوضح صوت متاح: أونلاين أولاً، ثم المصري
+        const score = v => (v.localService ? 0 : 2) + (/^ar[-_]EG/i.test(v.lang) ? 1 : 0);
+        const voice = window.speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)).sort((a, b) => score(b) - score(a))[0];
+        utt.rate = 0.92;
         if (voice) { utt.voice = voice; utt.lang = voice.lang; }
         utt.onend = done;
         utt.onerror = done;
@@ -3646,6 +3667,7 @@ ${topicContext}
         if (turn !== speechTurn || (stillWanted && !stillWanted())) return;
         if (i >= parts.length) { if (onEnd) onEnd(); return; }
         const after = () => next(i + 1);
+        if (parts[i].reveal) { parts[i].reveal(); after(); return; }
         if (parts[i].ar) speakArabic(parts[i].text, after);
         else speakGerman(parts[i].text, null, after);
       };
@@ -3656,7 +3678,17 @@ ${topicContext}
       stopCallSpeechEngine();
       callBusy = true;
       setCallMicVisual('speaking');
-      speakSequence(callParts(parsed), finishCallSpeech, () => callIsOpen);
+      const parts = callParts(parsed);
+      const turn = callChatTurns[callChatTurns.length - 1];
+      if (turn && turn.role === 'model' && (parsed.correction_ar || parsed.correct_sentence_de)) {
+        turn.correction_ar = parsed.correction_ar || '';
+        turn.correct_de = parsed.correct_sentence_de || '';
+        turn.waiting = true;
+        renderCallChatFeed();
+        const n = callParts({ correction_ar: parsed.correction_ar, correct_sentence_de: parsed.correct_sentence_de }).length;
+        parts.splice(n, 0, { reveal: () => { turn.waiting = false; renderCallChatFeed(); } });
+      }
+      speakSequence(parts, finishCallSpeech, () => callIsOpen);
     }
 
     function finishCallSpeech() {
