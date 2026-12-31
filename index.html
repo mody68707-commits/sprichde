@@ -3987,7 +3987,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       </div>
       <div>
         <h2 class="text-lg font-extrabold text-white">تفعيل تطبيق SprichDE</h2>
-        <p class="text-xs text-slate-300 mt-1">انتهت الفترة التجريبية (١٢ ساعة). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).</p>
+        <p class="text-xs text-slate-300 mt-1">انتهت الفترة التجريبية (٨ ساعات). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).</p>
       </div>
       <div class="space-y-2.5 text-right">
         <div>
@@ -4049,19 +4049,19 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         overlay.classList.add('hidden');
         return;
       }
-      // فترة تجريبية ١٢ ساعة من أول فتح (التطبيق مفتوح أو مقفول)
+      // فترة تجريبية ٨ ساعات من أول فتح (التطبيق مفتوح أو مقفول)
       try {
         trialStart = Number(localStorage.getItem('sprichde_trial_start')) || trialStart || Date.now();
         localStorage.setItem('sprichde_trial_start', String(trialStart));
       } catch (e) { trialStart = trialStart || Date.now(); }
-      const left = trialStart + 12 * 60 * 60 * 1000 - Date.now();
+      const left = trialStart + 8 * 60 * 60 * 1000 - Date.now();
       if (left > 0) {
         if (!window.wantActivation) overlay.classList.add('hidden');
         trialTimer = setTimeout(checkActivationLock, left);
         return;
       }
       const msg = overlay.querySelector('h2 + p');
-      if (msg) msg.textContent = 'انتهت الفترة التجريبية (١٢ ساعة). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).';
+      if (msg) msg.textContent = 'انتهت الفترة التجريبية (٨ ساعات). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).';
       overlay.classList.remove('hidden');
     }
     var trialStart = 0, trialTimer;
@@ -4114,7 +4114,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 (function () {
   const $ = id => document.getElementById(id);
   const badge = $('trialBadge'), sheet = $('trialSheet'), overlay = $('activationOverlay');
-  const TOTAL = 12 * 3600;
+  const TOTAL = 8 * 3600;
   const back = document.createElement('button');
   back.type = 'button';
   back.textContent = 'رجوع للتجربة';
@@ -4164,7 +4164,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 </script>
 <script>
 (function () {
-  const SERVER = 'https://sprichde.mody68707.workers.dev', TOTAL = 12 * 3600000, raw = window.fetch.bind(window);
+  const SERVER = 'https://sprichde.mody68707.workers.dev', TOTAL = 8 * 3600000, raw = window.fetch.bind(window);
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let device = get('sprichde_device');
