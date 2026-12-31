@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com; media-src 'self' data: blob: https://translate.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://sprichde.mody68707.workers.dev https://generativelanguage.googleapis.com; media-src 'self' data: blob: https://translate.google.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SprichDE — تكلّم ألماني</title>
   <meta name="theme-color" content="#0f172a" />
@@ -2364,37 +2364,6 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       if (sl) return speakGerman(sl.dataset.chatSpeakSlow, 0.68);
     });
 
-    function buildSystemPrompt() {
-      const styleDesc = state.style === 'strict'
-        ? 'كن دقيقاً جداً ومكثفاً في رصد أي خطأ نحوي أو إملائي أو في أداة التعريف أو تصريف الفعل.'
-        : 'كن صبوراً وودوداً ومشجعاً وبسّط الشرح بالعامية المصرية الراقية.';
-      return `أنت مدرس لغة ألمانية محترف وناطق أصلي بالألمانية وتتكلم العربية بطلاقة.
-مستوى الطالب: ${state.level}. أسلوبك: ${styleDesc}
-مهمتك:
-1. إذا وصلتك رسالة صوتية، فرّغ كلام الطالب بدقة في "transcript_user" (عربي أو ألماني أو مختلط).
-2. ناقش الطالب بذكاء وباللغتين (رد ألماني سليم 100% ومناسب لمستواه + ترجمة وشرح واضح بالعربي).
-3. استخرج أي أخطاء لغوية ألمانية في كلام الطالب (der/die/das، Akkusativ/Dativ/Nominativ، تصريف الفعل، ترتيب الجملة، النطق، أو المفردات). إذا كان كلام الطالب سليماً أو كان سؤالاً بالعربي فقط بدون محاولة ألمانية خاطئة، اجعل مصفوفة errors فارغة [].
-أرجع JSON فقط بهذا الشكل الدقيق دون أي نص خارجي أو markdown:
-{
-  "transcript_user": "ما قاله الطالب بالضبط",
-  "reply_de": "الرد باللغة الألمانية السليمة 100%",
-  "reply_ar": "الترجمة العربية + توجيه قصير وودي",
-  "pronunciation_ar": "طريقة نطق الرد الألماني بحروف عربية مقربة",
-  "ipa": "النطق الصوتي IPA للرد الألماني",
-  "errors": [
-    {
-      "wrong": "الجزء الخاطئ الذي قاله الطالب",
-      "correct": "الصياغة الألمانية الصحيحة 100%",
-      "category": "واحد من: Der/Die/Das أو قواعد أو نطق أو مفردات",
-      "translation_ar": "ترجمة الجملة الصحيحة للعربية",
-      "pronunciation_ar": "طريقة نطق الجملة الصحيحة بحروف عربية",
-      "ipa": "IPA",
-      "explanation_ar": "شرح مختصر وواضح لسبب التصحيح بالعربية"
-    }
-  ]
-}`;
-    }
-
     async function sendToGemini({ text = '', audioBase64 = null, audioMime = 'audio/webm' }) {
       if (!state.apiKey || state.apiKey.trim().length < 10) {
         showToast('أضف كود Google المجاني في الإعدادات أولاً');
@@ -2451,7 +2420,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+            sd: { kind: 'chat', vars: { level: state.level, style: state.style } },
             contents,
             generationConfig: {
               temperature: 0.4,
@@ -3031,39 +3000,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           ? `المجال: ${freeCallTopic}. أجب عن أي سؤال وفي أي مجال يفتحه الطالب بحرية تامة.`
           : `موضوع الدرس الحالي: ${sc.title} (${sc.deTitle}). ولو سأل الطالب سؤالاً خارجياً جاوب عليه بلطف.`;
 
-        const sysPrompt = `أنت ${persona.short} من ${persona.city}، مدرس لغة ألمانية في محادثة صوتية حية مع طالب مصري (مستوى ${state.level}).
-${topicContext}
-قواعد مهمة:
-1. الطالب قد يتحدث بالعربية المصرية أو الألمانية أو خليط بين اللغتين في نفس الجملة — افهمه تماماً وفرّغ كلامه بدقة في "transcript_user".
-2. لو تكلم بالعربي، أجب عن سؤاله مباشرة وأعطه الجملة بالألماني الطبيعي بلطف.
-3. لو أخطأ في الألماني، صحح الخطأ فوراً وضعه في مصفوفة errors (وإلا اجعلها []).
-4. اجعل ردك قصيراً وطبيعياً وممتعاً (جملة أو جملتين).
-قواعد التصحيح ولغة الرد (لها الأولوية على ما سبق):
-- لو في كلام الطالب الألماني خطأ: اكتب في "correction_ar" تنبيهاً قصيراً بالعربية المصرية يبدأ بـ "خد بالك" ويقول الغلط في إيه، واكتب في "correct_sentence_de" جملة الطالب كاملة صحيحة بالألمانية. لو مفيش خطأ اتركهما "".
-- ثم رد على سؤاله في "reply_de" و "reply_ar" بدون تكرار التصحيح.
-- اتصرف كمدرس حقيقي: لو الطالب سأل عن معنى كلمة أو جملة، أو قال "يعني إيه"، أو طلب توضيحاً بالعربي (بالعربي أو بالألماني): اجعل "answer_lang" = "ar" واكتب الإجابة المباشرة بالعربية المصرية في "reply_ar"، وضع الكلمة أو الجملة الألمانية المسؤول عنها في "term_de". هذا للسؤال الحالي فقط؛ بعده ارجع للألماني ("answer_lang" = "de" و "term_de" = "").
-أرجع JSON فقط دون أي نص خارجي:
-{
-  "correction_ar": "",
-  "correct_sentence_de": "",
-  "answer_lang": "de",
-  "term_de": "",
-  "transcript_user": "ما قاله الطالب بالضبط (عربي أو ألماني أو مختلط)",
-  "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير",
-  "reply_ar": "الترجمة العربية المختصرة للرد",
-  "pronunciation_ar": "النطق بالعربي",
-  "errors": [
-    {
-      "wrong": "الخطأ",
-      "correct": "الصواب بالألمانية",
-      "category": "Der/Die/Das أو قواعد أو نطق أو مفردات",
-      "translation_ar": "الترجمة",
-      "pronunciation_ar": "النطق بالعربي",
-      "ipa": "IPA",
-      "explanation_ar": "السبب باختصار"
-    }
-  ]
-}`;
+        
 
         const recent = callHistory.slice(-8).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
         const contents = [
@@ -3082,7 +3019,7 @@ ${topicContext}
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
+            sd: { kind: 'both', vars: { name: persona.short, city: persona.city, level: state.level, topic: topicContext } },
             contents,
             generationConfig: { responseMimeType: 'application/json' }
           })
@@ -3476,37 +3413,7 @@ ${topicContext}
           ? `المجال: ${freeCallTopic}. أجب عن أي سؤال وفي أي مجال يفتحه الطالب بحرية تامة دون التقيد بموضوع واحد.`
           : `موضوع الدرس الحالي: ${sc.title} (${sc.deTitle}). ولو سأل الطالب سؤالاً خارجياً، جاوب عليه بلطف وكمّل الحوار معه.`;
 
-        const sysPrompt = `أنت ${persona.short} من ${persona.city}، مدرس لغة ألمانية في محادثة صوتية حية مع طالب مصري (مستوى ${state.level}).
-${topicContext}
-قواعد مهمة:
-1. لو سأل أو تكلم الطالب بالعربية، أجب عن سؤاله مباشرة وأعطه الجملة بالألماني الطبيعي وبأسلوب ودود.
-2. لو تكلم بالألماني وأخطأ، صحح الخطأ فوراً وضعه في مصفوفة errors (وإلا اجعلها []).
-3. اجعل ردك قصيراً وطبيعياً وممتعاً (جملة أو جملتين) ليناسب مكالمة سريعة.
-قواعد التصحيح ولغة الرد (لها الأولوية على ما سبق):
-- لو في كلام الطالب الألماني خطأ: اكتب في "correction_ar" تنبيهاً قصيراً بالعربية المصرية يبدأ بـ "خد بالك" ويقول الغلط في إيه، واكتب في "correct_sentence_de" جملة الطالب كاملة صحيحة بالألمانية. لو مفيش خطأ اتركهما "".
-- ثم رد على سؤاله في "reply_de" و "reply_ar" بدون تكرار التصحيح.
-- اتصرف كمدرس حقيقي: لو الطالب سأل عن معنى كلمة أو جملة، أو قال "يعني إيه"، أو طلب توضيحاً بالعربي (بالعربي أو بالألماني): اجعل "answer_lang" = "ar" واكتب الإجابة المباشرة بالعربية المصرية في "reply_ar"، وضع الكلمة أو الجملة الألمانية المسؤول عنها في "term_de". هذا للسؤال الحالي فقط؛ بعده ارجع للألماني ("answer_lang" = "de" و "term_de" = "").
-أرجع JSON فقط دون أي نص خارجي:
-{
-  "correction_ar": "",
-  "correct_sentence_de": "",
-  "answer_lang": "de",
-  "term_de": "",
-  "reply_de": "ردك بالألمانية الطبيعية السليمة + سؤال قصير",
-  "reply_ar": "الترجمة العربية المختصرة للرد",
-  "pronunciation_ar": "النطق بالعربي",
-  "errors": [
-    {
-      "wrong": "الخطأ",
-      "correct": "الصواب بالألمانية",
-      "category": "Der/Die/Das أو قواعد أو نطق أو مفردات",
-      "translation_ar": "الترجمة",
-      "pronunciation_ar": "النطق بالعربي",
-      "ipa": "IPA",
-      "explanation_ar": "السبب باختصار"
-    }
-  ]
-}`;
+        
 
         const recent = callHistory.slice(-8).map(h => ({ role: h.role, parts: [{ text: h.text }] }));
         const contents = [
@@ -3519,7 +3426,7 @@ ${topicContext}
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
+            sd: { kind: 'call', vars: { name: persona.short, city: persona.city, level: state.level, topic: topicContext } },
             contents,
             generationConfig: { responseMimeType: 'application/json' }
           })
@@ -4253,6 +4160,45 @@ ${topicContext}
   };
   tick();
   setInterval(tick, 1000);
+})();
+</script>
+<script>
+(function () {
+  const SERVER = 'https://sprichde.mody68707.workers.dev', TOTAL = 12 * 3600000, raw = window.fetch.bind(window);
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let device = get('sprichde_device');
+  if (!device) { device = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); put('sprichde_device', device); }
+  const who = () => { let a = null; try { a = JSON.parse(get('sprichde_activation_v2') || 'null'); } catch (e) {} return { device, phone: a && a.phone, code: a && a.code }; };
+  const WHY = { other_device: 'الكود ده مستخدم على موبايل تاني. تواصل مع المطور.', blocked: 'الكود ده متوقف. تواصل مع المطور.', trial_over: 'انتهت الفترة التجريبية.', device: 'تعذر التحقق من الجهاز.' };
+  async function sync() {
+    try {
+      const me = who();
+      const s = await (await raw(SERVER, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(me) })).json();
+      if (s.active) return;
+      if (s.reason === 'other_device' || s.reason === 'blocked') {
+        localStorage.removeItem('sprichde_activation_v2');
+        if (typeof showToast === 'function') showToast(WHY[s.reason]);
+        return sync();
+      }
+      if (typeof s.left === 'number') { put('sprichde_trial_start', String(Date.now() + s.left - TOTAL)); if (typeof checkActivationLock === 'function') { trialStart = 0; checkActivationLock(); } }
+    } catch (e) {}
+  }
+  window.fetch = async function (url, opts) {
+    let body = null;
+    if (String(url).includes(':generateContent') && opts && typeof opts.body === 'string') { try { body = JSON.parse(opts.body); } catch (e) {} }
+    if (!body || !body.sd) return raw(url, opts);
+    const key = new URL(url).searchParams.get('key');
+    const res = await raw(SERVER, Object.assign({}, opts, { headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(who(), { key, kind: body.sd.kind, vars: body.sd.vars, contents: body.contents, generationConfig: body.generationConfig })) }));
+    if (res.status !== 403) return res;
+    const why = await res.clone().json().catch(() => ({}));
+    if (!why.reason) return res;
+    sync();
+    return new Response(JSON.stringify({ error: { message: WHY[why.reason] || why.reason } }), { status: 403, headers: { 'content-type': 'application/json' } });
+  };
+  window.addEventListener('load', sync);
+  setInterval(sync, 600000);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#actSubmitBtn')) setTimeout(sync, 300); });
 })();
 </script>
 </body>
