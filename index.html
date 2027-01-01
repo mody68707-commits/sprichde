@@ -7098,6 +7098,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     function verifySprichdeCode(phone, code) {
       return SDE.verify(normalizeActivationPhone(phone), String(code || ''), SD_PUBLIC_KEY);
     }
+    window.sprichExpired = function () {
+      try { const u = Number(localStorage.getItem('sprichde_until')); return !!u && Date.now() > u; } catch (e) { return false; }
+    };
     window.isSprichActive = function () {
       try { const v = JSON.parse(localStorage.getItem('sprichde_activation_v2') || 'null'); return !!v && verifySprichdeCode(v.phone, v.code); } catch (e) { return false; }
     };
@@ -7110,7 +7113,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       const overlay = document.getElementById('activationOverlay');
       if (!overlay) return;
       clearTimeout(trialTimer);
-      if (saved && saved.phone && saved.code && verifySprichdeCode(saved.phone, saved.code)) {
+      if (saved && saved.phone && saved.code && verifySprichdeCode(saved.phone, saved.code) && !window.sprichExpired()) {
         overlay.classList.add('hidden');
         return;
       }
@@ -7126,7 +7129,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         return;
       }
       const msg = overlay.querySelector('h2 + p');
-      if (msg) msg.textContent = 'انتهت الفترة التجريبية (٨ ساعات). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).';
+      if (msg) msg.textContent = window.sprichExpired() ? 'انتهى اشتراكك الشهري. كلّمني على واتساب للتجديد، وبعدها افتح التطبيق والنت شغال.' : 'انتهت الفترة التجريبية (٨ ساعات). أدخل رقم تليفونك وكود التفعيل لمتابعة الاستخدام (مرة واحدة فقط).';
       overlay.classList.remove('hidden');
     }
     var trialStart = 0, trialTimer;
@@ -7235,12 +7238,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   let device = get('sprichde_device');
   if (!device) { device = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); put('sprichde_device', device); }
   const who = () => { let a = null; try { a = JSON.parse(get('sprichde_activation_v2') || 'null'); } catch (e) {} return { device, phone: a && a.phone, code: a && a.code }; };
-  const WHY = { other_device: 'الكود ده مستخدم على موبايل تاني. تواصل مع المطور.', blocked: 'الكود ده متوقف. تواصل مع المطور.', trial_over: 'انتهت الفترة التجريبية.', device: 'تعذر التحقق من الجهاز.' };
+  const WHY = { other_device: 'الكود ده مستخدم على موبايل تاني. تواصل مع المطور.', blocked: 'الكود ده متوقف. تواصل مع المطور.', trial_over: 'انتهت الفترة التجريبية.', expired: 'انتهى اشتراكك الشهري. تواصل مع المطور للتجديد.', device: 'تعذر التحقق من الجهاز.' };
   async function sync() {
     try {
       const me = who();
       const s = await (await raw(SERVER, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(me) })).json();
-      if (s.active) return;
+      if (s.active) { put('sprichde_until', String(s.until || 0)); checkActivationLock(); return; }
+      if (s.reason === 'expired') { put('sprichde_until', '1'); checkActivationLock(); return; }
       if (s.reason === 'other_device' || s.reason === 'blocked') {
         localStorage.removeItem('sprichde_activation_v2');
         if (typeof showToast === 'function') showToast(WHY[s.reason]);
@@ -7262,6 +7266,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     return new Response(JSON.stringify({ error: { message: WHY[why.reason] || why.reason } }), { status: 403, headers: { 'content-type': 'application/json' } });
   };
   window.addEventListener('load', sync);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
   setInterval(sync, 600000);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#actSubmitBtn')) setTimeout(sync, 300); });
 })();
