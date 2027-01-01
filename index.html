@@ -845,6 +845,22 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               </button>
             </div>
             <div id="apiTestStatus" class="hidden text-[11px] font-bold p-2.5 rounded-xl border"></div>
+            <details class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-right">
+              <summary class="text-[11px] font-extrabold text-amber-900 cursor-pointer list-none flex items-center justify-between">
+                <span>💡 أول مرة؟ إزاي تجيب مفتاح Gemini المجاني (خطوة بخطوة)</span>
+                <span class="text-amber-600 text-[10px]">اضغط للعرض ▾</span>
+              </summary>
+              <div class="mt-2 pt-2 border-t border-amber-200 space-y-2 text-[11px] text-slate-800 leading-relaxed">
+                <p><strong>1.</strong> اضغط <strong>«جلب مفتاح API»</strong> فوق وسجّل بحساب جوجل (Gmail).</p>
+                <p><strong>2.</strong> لو ظهرتلك صفحة فاضية مكتوب فيها <em>Import projects</em> <strong>ملكش دعوة بيها</strong> — اضغط زر <strong>Create API key</strong> فوق على اليمين.</p>
+                <p><strong>3.</strong> لو طلب اسم مشروع اكتب أي اسم (مثلاً <code>SprichDE</code>) واضغط <strong>Create</strong>.</p>
+                <p><strong>4.</strong> هيظهر كود بيبدأ بـ <code>AIza...</code> — انسخه والصقه هنا واضغط <strong>«حفظ المفتاح»</strong>.</p>
+                <div class="rounded-lg bg-white border border-amber-200 p-2 space-y-1 text-[10px]">
+                  <p><strong>📱 آيفون (Safari):</strong> لو فتحتلك القائمة الجانبية اقفلها الأول عشان يبان زر <strong>Create API key</strong>، ولما تنسخ الكود ارجع لـ <strong>أيقونة التطبيق على الشاشة الرئيسية</strong> مش لـ Safari.</p>
+                  <p><strong>🤖 أندرويد (Chrome):</strong> بعد النسخ ارجع للتطبيق مباشرة من زرار التطبيقات المفتوحة والصق الكود في الخانة فوق.</p>
+                </div>
+              </div>
+            </details>
           </div>
 
           <!-- Level & Tutor Style -->
@@ -1041,14 +1057,14 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
     <!-- API Key Link Modal (Works inside previews & APKs) -->
     <div id="apiLinkModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-3 text-center fade-in">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl space-y-3 fade-in" style="max-height:90dvh;overflow-y:auto;">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-slate-900">رابط كود التشغيل المجاني</h3>
+          <h3 class="text-sm font-extrabold text-slate-900">🔑 جلب مفتاح Gemini المجاني</h3>
           <button id="closeApiLinkModalBtn" type="button" class="p-1 text-slate-400 hover:text-slate-700">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-mono text-indigo-700 break-all ltr select-all">
+        <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-mono text-indigo-700 break-all ltr select-all text-center">
           https://aistudio.google.com/app/apikey
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -1059,6 +1075,25 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             class="py-2.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold flex items-center justify-center">
             فتح الموقع
           </a>
+        </div>
+        <!-- Platform Switcher: iPhone vs Android -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="apiGuideTabIos" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold transition bg-white text-slate-900 shadow-sm">📱 آيفون (Safari)</button>
+          <button id="apiGuideTabAndroid" type="button" class="py-1.5 rounded-lg text-[11px] font-extrabold transition text-slate-600">🤖 أندرويد (Chrome)</button>
+        </div>
+        <div id="apiGuideIos" class="rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-1.5 text-[11px] text-slate-800 leading-relaxed text-right">
+          <p class="font-extrabold text-sky-900">خطوات الآيفون:</p>
+          <p><strong>1.</strong> اضغط <strong>«فتح الموقع»</strong> في Safari وسجّل بحساب Gmail.</p>
+          <p><strong>2.</strong> لو اتفتحت القائمة الجانبية على الشمال <strong>اقفلها الأول</strong> عشان يبان زر <strong>Create API key</strong> فوق على اليمين.</p>
+          <p><strong>3.</strong> ملكش دعوة بـ <em>Import projects</em> — اضغط <strong>Create API key</strong>، ولو طلب اسم اكتب <code>SprichDE</code>.</p>
+          <p><strong>4.</strong> انسخ الكود اللي بيبدأ بـ <code>AIza...</code> وارجع لـ <strong>أيقونة التطبيق على الشاشة الرئيسية</strong> (مش Safari) واعمله Paste واضغط حفظ.</p>
+        </div>
+        <div id="apiGuideAndroid" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3 space-y-1.5 text-[11px] text-slate-800 leading-relaxed text-right">
+          <p class="font-extrabold text-emerald-900">خطوات الأندرويد:</p>
+          <p><strong>1.</strong> اضغط <strong>«فتح الموقع»</strong> (هيفتح في Chrome) وسجّل بحساب Gmail.</p>
+          <p><strong>2.</strong> ملكش دعوة بـ <em>Import projects</em> — اضغط <strong>Create API key</strong> فوق على اليمين.</p>
+          <p><strong>3.</strong> لو طلب اسم مشروع أو موافقة على شروط، اكتب <code>SprichDE</code> واضغط <strong>Create</strong>.</p>
+          <p><strong>4.</strong> اضغط <strong>Copy</strong> جنب الكود اللي بيبدأ بـ <code>AIza...</code> وارجع للتطبيق واعمله Paste في خانة المفتاح واضغط <strong>حفظ</strong>.</p>
         </div>
       </div>
     </div>
@@ -7805,6 +7840,26 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   fresh('openGoetheBtn').onclick = () => { $('goetheModal').classList.remove('hidden'); start(); };
   document.querySelectorAll('.gt-lvl-btn').forEach(b => fresh_(b));
   function fresh_(o) { const n = o.cloneNode(true); o.replaceWith(n); n.onclick = () => { lvl = n.dataset.gtLvl; start(); }; }
+})();
+</script>
+<script>
+(function () {
+  var tIos = document.getElementById('apiGuideTabIos');
+  var tAnd = document.getElementById('apiGuideTabAndroid');
+  var pIos = document.getElementById('apiGuideIos');
+  var pAnd = document.getElementById('apiGuideAndroid');
+  if (!tIos || !tAnd || !pIos || !pAnd) return;
+  function setTab(isIos) {
+    pIos.classList.toggle('hidden', !isIos);
+    pAnd.classList.toggle('hidden', isIos);
+    tIos.className = 'py-1.5 rounded-lg text-[11px] font-extrabold transition ' + (isIos ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600');
+    tAnd.className = 'py-1.5 rounded-lg text-[11px] font-extrabold transition ' + (!isIos ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600');
+  }
+  tIos.addEventListener('click', function () { setTab(true); });
+  tAnd.addEventListener('click', function () { setTab(false); });
+  var ua = navigator.userAgent || '';
+  var isApple = /iPhone|iPad|iPod/i.test(ua);
+  setTab(isApple);
 })();
 </script>
 </body>
