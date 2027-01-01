@@ -342,10 +342,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
               <div id="unitProgressBar" class="h-full bg-gradient-to-l from-red-500 to-amber-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
             </div>
-            <div class="pt-2 border-t border-slate-100 space-y-1.5">
-              <div class="flex items-center justify-between text-[10px] font-bold">
-                <span class="text-slate-600">🎯 هدفك اليومي: <span id="dailyGoalText" class="text-emerald-700">0 / 10 دقيقة</span></span>
-                <div class="flex items-center gap-1">
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-slate-600">🎯 هدفك اليومي: <span id="dailyGoalText" class="text-emerald-700">0 / 10 دقيقة</span></span>
+                  <span id="dailyStreakPill" class="px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[9px] font-extrabold">🔥 1 يوم</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
                   <button type="button" data-goal-mins="5" class="daily-goal-btn px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">5د</button>
                   <button type="button" data-goal-mins="10" class="daily-goal-btn px-1.5 py-0.5 rounded bg-emerald-600 text-white">10د</button>
                   <button type="button" data-goal-mins="15" class="daily-goal-btn px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">15د</button>
@@ -353,6 +356,11 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               </div>
               <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                 <div id="dailyGoalBar" class="h-full bg-emerald-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+              </div>
+              <div id="dailyTasksRow" class="grid grid-cols-3 gap-1.5 pt-0.5">
+                <button type="button" data-dtask="vocab" class="daily-task-chip py-1 px-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[9.5px] font-extrabold text-slate-600 text-center">☐ 5 كلمات</button>
+                <button type="button" data-dtask="lesson" class="daily-task-chip py-1 px-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[9.5px] font-extrabold text-slate-600 text-center">☐ درس/قصة</button>
+                <button type="button" data-dtask="mins" class="daily-task-chip py-1 px-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[9.5px] font-extrabold text-slate-600 text-center">☐ هدف الدقائق</button>
               </div>
             </div>
           </div>
@@ -402,6 +410,18 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
           <!-- Roadmap Nodes List -->
           <div id="scenarioCardsGrid" class="flex flex-col items-center gap-0 pt-1"></div>
+
+          <!-- Unit 2: Pro Levels B2 - C2 (Locked until activation) -->
+          <div id="unit2ProSection" class="bg-white border border-amber-200 rounded-2xl p-3.5 shadow-sm space-y-2.5 mt-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-amber-400">الوحدة 2 • B2 – C2</span>
+                <h3 class="text-xs font-extrabold text-slate-900 mt-1">المسار المتقدم (العمل والإتقان)</h3>
+              </div>
+              <span id="unit2StatusBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🔒 للمشتركين</span>
+            </div>
+            <div id="unit2LessonsList" class="space-y-2"></div>
+          </div>
 
           <!-- Daily Motivation Stats Bar (Streak, Study Time, Card Reviews) -->
           <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm grid grid-cols-3 gap-2 text-center mt-2">
@@ -791,13 +811,25 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <!-- Optional AI Voice Toggle (OFF by default for instant speed + saving free quota) -->
           <div class="flex items-center justify-between pt-2 border-t border-slate-100">
             <div>
-              <p class="text-xs font-bold text-slate-800">صوت AI احترافي (أبطأ)</p>
-              <p class="text-[10px] text-slate-500">مغلق افتراضياً للنطق الفوري وتوفير رصيد الكود</p>
+              <p class="text-xs font-bold text-slate-800">صوت AI احترافي (طبيعي)</p>
+              <p class="text-[10px] text-slate-500">يعمل تلقائياً بعد إضافة مفتاح Gemini API</p>
             </div>
             <button id="aiVoiceToggle" type="button" role="switch" aria-checked="false"
               class="w-12 h-7 rounded-full bg-slate-300 relative transition p-1">
               <span class="block w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
             </button>
+          </div>
+          <!-- Shown only when Gemini TTS 429 daily quota is reached -->
+          <div id="aiQuotaPausedBadge" class="hidden -mt-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100/90 border border-amber-300/80 text-amber-900 text-[10px] font-bold">
+            <span>⏸️</span>
+            <span>متوقف مؤقتاً لتوفير رصيدك (يعمل بصوت الجهاز)</span>
+          </div>
+          <!-- Gemini AI Voice Picker (4 Male + 4 Female) -->
+          <div class="space-y-1.5 pt-1">
+            <label for="aiVoiceSelect" id="aiVoiceSelectLabel" class="block text-[11px] font-bold text-slate-700">نبرة صوت الذكاء الاصطناعي:</label>
+            <select id="aiVoiceSelect"
+              class="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs font-bold text-slate-800"></select>
+            <p class="text-[10px] text-slate-400">يتغيّر ويشتغل تلقائياً عند اختيار النبرة (لو صوت AI ومفتاح Gemini مفعّلين)، أو اضغط «جرّب الصوت الألماني دلوقتي».</p>
           </div>
 
           <!-- Test Voice Button -->
@@ -872,7 +904,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 <option value="A1">A1 — مبتدئ</option>
                 <option value="A2">A2 — أساسي</option>
                 <option value="B1">B1 — متوسط</option>
-                <option value="B2">B2 — فوق المتوسط</option>
+                <option value="B2">B2 — فوق المتوسط 🔒</option>
+                <option value="C1">C1 — متقدم 🔒</option>
+                <option value="C2">C2 — إتقان تام 🔒</option>
               </select>
             </div>
             <div>
@@ -1524,7 +1558,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <div id="stReaderPane" class="hidden flex-1 overflow-y-auto space-y-3 pr-0.5">
           <div class="flex items-center justify-between gap-2">
             <button id="stBackBtn" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">→ كل القصص</button>
-            <button id="stToggleArBtn" type="button" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">إخفاء الترجمة</button>
+            <button id="stToggleArBtn" type="button" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">إظهار الترجمة</button>
           </div>
 
           <div class="flex items-center gap-1.5">
@@ -1752,7 +1786,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <div id="kasusCard" class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5"></div>
           <div class="rounded-2xl bg-teal-50 border border-teal-200 p-3 space-y-2 text-center">
             <p class="text-[11px] font-extrabold text-teal-800">⚡ اختبار سريع (5 ثوانٍ):</p>
-            <p id="kqPrompt" class="text-sm font-extrabold text-slate-900 ltr"></p>
+            <p id="kqPrompt" dir="ltr" style="direction:ltr;unicode-bidi:isolate;text-align:center;" class="text-sm font-extrabold text-slate-900 ltr"></p>
             <p id="kqAr" class="text-[11px] font-bold text-slate-600"></p>
             <div id="kqOpts" class="grid grid-cols-3 gap-1.5 ltr"></div>
             <p id="kqFb" class="text-xs font-extrabold min-h-[16px]"></p>
@@ -1807,10 +1841,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <button id="closeGoetheBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-extrabold text-sm">✕</button>
         </div>
         <div class="p-3.5 flex-1 overflow-y-auto space-y-3">
-          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 ltr">
-            <button type="button" data-gt-lvl="A1" class="gt-lvl-btn py-1.5 rounded-lg bg-slate-900 text-amber-400 text-xs font-extrabold">A1</button>
-            <button type="button" data-gt-lvl="A2" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-xs font-extrabold">A2</button>
-            <button type="button" data-gt-lvl="B1" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-xs font-extrabold">B1</button>
+          <div class="grid grid-cols-6 gap-1 p-1 rounded-xl bg-slate-100 ltr">
+            <button type="button" data-gt-lvl="A1" class="gt-lvl-btn py-1.5 rounded-lg bg-slate-900 text-amber-400 text-[11px] font-extrabold">A1</button>
+            <button type="button" data-gt-lvl="A2" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-[11px] font-extrabold">A2</button>
+            <button type="button" data-gt-lvl="B1" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-[11px] font-extrabold">B1</button>
+            <button type="button" data-gt-lvl="B2" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-[11px] font-extrabold">B2🔒</button>
+            <button type="button" data-gt-lvl="C1" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-[11px] font-extrabold">C1🔒</button>
+            <button type="button" data-gt-lvl="C2" class="gt-lvl-btn py-1.5 rounded-lg text-slate-600 text-[11px] font-extrabold">C2🔒</button>
           </div>
           <div id="gtExamBody" class="space-y-3"></div>
           <button id="gtSubmitBtn" type="button" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fbbf24;"
@@ -2665,38 +2702,126 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       return URL.createObjectURL(new Blob([wavBuf], { type: 'audio/wav' }));
     }
 
+    const AI_TTS_QUOTA_KEY = 'sprichde_ai_tts_quota_day';
+    let aiQuotaToastTimer = null;
+
+    function getTodayStamp() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function isAiTtsQuotaPaused() {
+      try { return localStorage.getItem(AI_TTS_QUOTA_KEY) === getTodayStamp(); } catch (e) { return false; }
+    }
+
+    function syncAiQuotaBadge() {
+      const badge = document.getElementById('aiQuotaPausedBadge');
+      if (!badge) return;
+      const show = isAiTtsQuotaPaused() && state.useAiVoice;
+      badge.classList.toggle('hidden', !show);
+    }
+
+    function clearAiTtsQuotaPause() {
+      try { localStorage.removeItem(AI_TTS_QUOTA_KEY); } catch (e) {}
+      syncAiQuotaBadge();
+    }
+
+    function showAiQuotaToast(ms = 4000) {
+      const el = document.getElementById('aiQuotaToast');
+      if (!el) return;
+      if (aiQuotaToastTimer) { clearTimeout(aiQuotaToastTimer); aiQuotaToastTimer = null; }
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, 0px)';
+      aiQuotaToastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, -10px)';
+        aiQuotaToastTimer = null;
+      }, ms);
+    }
+
+    function markAiTtsQuotaPaused() {
+      try { localStorage.setItem(AI_TTS_QUOTA_KEY, getTodayStamp()); } catch (e) {}
+      syncAiQuotaBadge();
+      showAiQuotaToast(4000);
+    }
+
+    function base64AudioToObjectUrl(base64Data, mimeType) {
+      const mt = (mimeType || '').toLowerCase();
+      // Gemini 3.8 TTS unary responses return a complete WAV file (starts with "RIFF" -> "UklGR")
+      if (mt.includes('wav') || mt.includes('mpeg') || mt.includes('mp3') || mt.includes('ogg') || base64Data.startsWith('UklGR')) {
+        const bin = atob(base64Data);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return URL.createObjectURL(new Blob([bytes], { type: mt.includes('wav') || base64Data.startsWith('UklGR') ? 'audio/wav' : mimeType }));
+      }
+      const rateMatch = mt.match(/rate=(\d+)/);
+      const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+      return pcm16Base64ToWavUrl(base64Data, sampleRate);
+    }
+
     async function speakViaGeminiTTS(text, rateOverride = null) {
       if (!state.apiKey || state.apiKey.trim().length < 10) return false;
-      try {
-        const voiceName = state.voiceGender === 'male' ? 'Orus' : 'Kore';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `Lies diesen deutschen Satz klar und natürlich vor: ${text}` }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+      const apiKey = state.apiKey.trim();
+      const voiceName = (typeof window.getActiveAiVoice === 'function')
+        ? window.getActiveAiVoice(state.voiceGender)
+        : (state.voiceGender === 'male' ? 'Charon' : 'Aoede');
+      const models = ['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+      let lastErr = '';
+      let hit429 = false;
+
+      for (const model of models) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const promptText = model.startsWith('gemini-3.8')
+            ? text
+            : `Lies diesen deutschen Satz klar und natürlich vor: ${text}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName } }
+                }
               }
-            }
-          })
-        });
-        if (!resp.ok) return false;
-        const data = await resp.json();
-        const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (!part || !part.data) return false;
-        const wavUrl = pcm16Base64ToWavUrl(part.data, 24000);
-        aiAudioCache.set(`${state.voiceGender}|${text}`, wavUrl);
-        if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
-        currentAudioEl = new Audio(wavUrl);
-        currentAudioEl.playbackRate = rateOverride !== null ? rateOverride : state.speechRate;
-        await currentAudioEl.play();
-        return true;
-      } catch (e) {
-        return false;
+            })
+          });
+          if (!resp.ok) {
+            if (resp.status === 429) hit429 = true;
+            let detail = '';
+            try {
+              const errJson = await resp.json();
+              detail = errJson?.error?.message || '';
+            } catch (e) {}
+            lastErr = `${resp.status}${detail ? ' — ' + detail.slice(0, 60) : ''}`;
+            continue;
+          }
+          const data = await resp.json();
+          const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (!part || !part.data) {
+            lastErr = 'استجابة بدون صوت';
+            continue;
+          }
+          const wavUrl = base64AudioToObjectUrl(part.data, part.mimeType || '');
+          aiAudioCache.set(`${state.voiceGender}|${voiceName}|${text}`, wavUrl);
+          if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
+          currentAudioEl = new Audio(wavUrl);
+          currentAudioEl.playbackRate = rateOverride !== null ? rateOverride : state.speechRate;
+          await currentAudioEl.play();
+          return true;
+        } catch (e) {
+          lastErr = (e && e.message) ? e.message.slice(0, 60) : 'خطأ اتصال';
+        }
       }
+
+      if (hit429) {
+        markAiTtsQuotaPaused();
+      } else if (typeof showToast === 'function') {
+        showToast(`⚠️ تعذّر صوت AI (${voiceName}: ${lastErr || 'فشل الطلب'}) — يتم استخدام صوت الجهاز`);
+      }
+      return false;
     }
 
     function speakViaOnlineFallback(text, rateOverride = null) {
@@ -2757,8 +2882,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       }
 
       // Optional: Studio AI voice ONLY when user explicitly enables it in Settings (cached for instant replay!)
-      if (state.useAiVoice && state.apiKey && state.apiKey.trim().length > 10) {
-        const cacheKey = `${state.voiceGender}|${text}`;
+      if (state.useAiVoice && state.apiKey && state.apiKey.trim().length > 10 && !isAiTtsQuotaPaused()) {
+        const activeVoiceName = (typeof window.getActiveAiVoice === 'function') ? window.getActiveAiVoice(state.voiceGender) : (state.voiceGender === 'male' ? 'Charon' : 'Aoede');
+        const cacheKey = `${state.voiceGender}|${activeVoiceName}|${text}`;
         if (aiAudioCache.has(cacheKey)) {
           try {
             if (currentAudioEl) { try { currentAudioEl.pause(); } catch (e) {} }
@@ -2855,6 +2981,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           : 'w-12 h-7 rounded-full bg-slate-300 relative transition p-1';
         aiToggle.firstElementChild.style.transform = state.useAiVoice ? 'translateX(-20px)' : 'translateX(0px)';
       }
+      if (typeof syncAiQuotaBadge === 'function') syncAiQuotaBadge();
     }
 
     // =========================================================================
@@ -3859,6 +3986,8 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
     document.getElementById('aiVoiceToggle').addEventListener('click', () => {
       state.useAiVoice = !state.useAiVoice;
+      if (state.useAiVoice && typeof clearAiTtsQuotaPause === 'function') clearAiTtsQuotaPause();
+      else if (typeof syncAiQuotaBadge === 'function') syncAiQuotaBadge();
       persistState();
       updateVoiceUI();
       showToast(state.useAiVoice ? 'تم تفعيل صوت AI (أبطأ قليلاً ويستهلك من الكود)' : 'تم تفعيل النطق الفوري السريع ⚡');
@@ -3875,6 +4004,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
     document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
       state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      if (typeof clearAiTtsQuotaPause === 'function') clearAiTtsQuotaPause();
       persistState();
       renderChat();
       const status = document.getElementById('apiTestStatus');
@@ -5274,6 +5404,20 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     // -------------------------------------------------------------------------
     const ROLEPLAY_MISSIONS = [
       {
+        id: 'anmeldung',
+        emoji: '🏛️',
+        title: 'تسجيل السكن (Anmeldung)',
+        level: 'A1 – A2',
+        topicPrompt: 'تسجيل عنوان السكن في مكتب البلدية Bürgeramt (Anmeldung)',
+        situation: 'وصلت ألمانيا ومحتاج تسجل عنوان شقتك في مكتب البلدية وتاخد شهادة التسجيل.',
+        goals: [
+          { title: 'قول إنك جاي تسجل عنوانك الجديد', de: 'Guten Tag! Ich möchte meine Wohnung anmelden.', ar: 'طاب يومك! أريد تسجيل شقتي.' },
+          { title: 'سلّم جواز السفر وعقد السكن', de: 'Hier sind mein Reisepass und die Wohnungsgeberbestätigung.', ar: 'اتفضل جواز سفري وتأكيد المالك.' },
+          { title: 'تأكد من تاريخ انتقالك', de: 'Ich bin am ersten Mai eingezogen.', ar: 'انتقلت للسكن يوم 1 مايو.' },
+          { title: 'اطلب نسخة من شهادة التسجيل', de: 'Bekomme ich die Meldebescheinigung sofort?', ar: 'هل سأحصل على شهادة التسجيل فوراً؟' }
+        ]
+      },
+      {
         id: 'embassy',
         emoji: '🛂',
         title: 'مقابلة السفارة والتأشيرة',
@@ -5288,17 +5432,17 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         ]
       },
       {
-        id: 'anmeldung',
-        emoji: '🏛️',
-        title: 'تسجيل السكن (Anmeldung)',
-        level: 'A1 – A2',
-        topicPrompt: 'تسجيل عنوان السكن في مكتب البلدية Bürgeramt (Anmeldung)',
-        situation: 'وصلت ألمانيا ومحتاج تسجل عنوان شقتك في مكتب البلدية وتاخد شهادة التسجيل.',
+        id: 'support',
+        emoji: '☎️',
+        title: 'مكالمة خدمة عملاء',
+        level: 'A2 – B1',
+        topicPrompt: 'مكالمة هاتفية مع خدمة العملاء لحل مشكلة إنترنت أو طلب',
+        situation: 'الإنترنت عندك فاصل من الصبح واتصلت بخدمة العملاء عشان يبعتوا فني أو يحلوا المشكلة.',
         goals: [
-          { title: 'قول إنك جاي تسجل عنوانك الجديد', de: 'Guten Tag! Ich möchte meine Wohnung anmelden.', ar: 'طاب يومك! أريد تسجيل شقتي.' },
-          { title: 'سلّم جواز السفر وعقد السكن', de: 'Hier sind mein Reisepass und die Wohnungsgeberbestätigung.', ar: 'اتفضل جواز سفري وتأكيد المالك.' },
-          { title: 'تأكد من تاريخ انتقالك', de: 'Ich bin am ersten Mai eingezogen.', ar: 'انتقلت للسكن يوم 1 مايو.' },
-          { title: 'اطلب نسخة من شهادة التسجيل', de: 'Bekomme ich die Meldebescheinigung sofort?', ar: 'هل سأحصل على شهادة التسجيل فوراً؟' }
+          { title: 'وضّح المشكلة بهدوء', de: 'Guten Tag, mein Internet funktioniert seit heute Morgen nicht.', ar: 'طاب يومك، الإنترنت لا يعمل عندي منذ الصباح.' },
+          { title: 'اعطِ رقم العميل', de: 'Meine Kundennummer ist eins zwei drei vier.', ar: 'رقم العميل الخاص بي هو ١٢٣٤.' },
+          { title: 'اطلب موعد فني لو المشكلة مستمرة', de: 'Können Sie bitte einen Techniker schicken?', ar: 'هل يمكنك إرسال فني من فضلك؟' },
+          { title: 'تأكد من التكلفة قبل الإنهاء', de: 'Ist dieser Service für mich kostenlos?', ar: 'هل هذه الخدمة مجانية لي؟' }
         ]
       },
       {
@@ -5316,45 +5460,85 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         ]
       },
       {
-        id: 'support',
-        emoji: '☎️',
-        title: 'مكالمة خدمة عملاء',
-        level: 'A2 – B1',
-        topicPrompt: 'مكالمة هاتفية مع خدمة العملاء لحل مشكلة إنترنت أو طلب',
-        situation: 'الإنترنت عندك فاصل من الصبح واتصلت بخدمة العملاء عشان يبعتوا فني أو يحلوا المشكلة.',
+        id: 'salary_contract',
+        emoji: '💶',
+        title: 'التفاوض على الراتب والعقد',
+        level: 'B2',
+        pro: true,
+        topicPrompt: 'تفاوض احترافي على الراتب السنوي وشروط عقد العمل باللغة الألمانية بمستوى B2',
+        situation: 'اتقبلت في الوظيفة، ودلوقتي في مكالمة رسمية مع قسم الموارد البشرية لمناقشة الراتب وساعات العمل والإجازات.',
         goals: [
-          { title: 'وضّح المشكلة بهدوء', de: 'Guten Tag, mein Internet funktioniert seit heute Morgen nicht.', ar: 'طاب يومك، الإنترنت لا يعمل عندي منذ الصباح.' },
-          { title: 'اعطِ رقم العميل', de: 'Meine Kundennummer ist eins zwei drei vier.', ar: 'رقم العميل الخاص بي هو ١٢٣٤.' },
-          { title: 'اطلب موعد فني لو المشكلة مستمرة', de: 'Können Sie bitte einen Techniker schicken?', ar: 'هل يمكنك إرسال فني من فضلك؟' },
-          { title: 'تأكد من التكلفة قبل الإنهاء', de: 'Ist dieser Service für mich kostenlos?', ar: 'هل هذه الخدمة مجانية لي؟' }
+          { title: 'اعرض توقعاتك للراتب بأدب وموضوعية', de: 'Aufgrund meiner bisherigen Erfahrung halte ich ein Jahresgehalt von 52.000 Euro für angemessen.', ar: 'بناءً على خبرتي السابقة أرى أن راتباً سنوياً قدره 52 ألف يورو مناسب.' },
+          { title: 'اطلب توضيح ساعات العمل والعمل الهجين', de: 'Wie sind die Kernarbeitszeiten geregelt und besteht die Möglichkeit auf Homeoffice?', ar: 'كيف تُنظَّم ساعات العمل الأساسية وهل توجد إمكانية للعمل من المنزل؟' },
+          { title: 'ناقش فترة التجربة والإجازات', de: 'Könnten wir noch klären, wie viele Urlaubstage vertraglich vorgesehen sind?', ar: 'هل يمكننا توضيح عدد أيام الإجازة المنصوص عليها في العقد؟' },
+          { title: 'اختم بثقة واطلب نسخة من العقد للمراجعة', de: 'Vielen Dank für die Transparenz. Bitte senden Sie mir den Vertragsentwurf zur Prüfung zu.', ar: 'شكراً على الوضوح. من فضلك أرسل لي مسودة العقد لمراجعتها.' }
+        ]
+      },
+      {
+        id: 'project_pitch',
+        emoji: '📊',
+        title: 'عرض مشروع في اجتماع الشركة',
+        level: 'C1',
+        pro: true,
+        topicPrompt: 'تقديم عرض مشروع وحل استراتيجي أمام إدارة شركة ألمانية بمستوى C1',
+        situation: 'أمامك مديرو الأقسام وعليك عرض مشكلة حالية واقتراح خطة تنفيذ واضحة ومقنعة مع الرد على التحفظات.',
+        goals: [
+          { title: 'لخّص المشكلة الأساسية بالأرقام والمنطق', de: 'Die aktuelle Analyse legt nahe, dass wir durch manuelle Prozesse erheblich an Effizienz einbüßen.', ar: 'يشير التحليل الحالي إلى أننا نفقد كفاءة كبيرة بسبب العمليات اليدوية.' },
+          { title: 'اقترح الحل الاستراتيجي ومراحله', de: 'Mein Vorschlag sieht eine schrittweise Automatisierung über das nächste Quartal vor.', ar: 'يقترح حلي أتمتة تدريجية خلال الربع القادم.' },
+          { title: 'رد على قلق التكلفة بموضوعية', de: 'Wenngleich die Anfangsinvestition spürbar ist, amortisiert sie sich voraussichtlich innerhalb eines Jahres.', ar: 'ورغم أن الاستثمار الأولي ملموس، فمن المتوقع أن يسترد تكلفته خلال عام.' },
+          { title: 'اطلب قراراً واضحاً للخطوة القادمة', de: 'Ich schlage vor, dass wir nächste Woche eine Pilotphase mit dem Kernteam starten.', ar: 'أقترح أن نبدأ الأسبوع القادم مرحلة تجريبية مع الفريق الأساسي.' }
+        ]
+      },
+      {
+        id: 'executive_debate',
+        emoji: '🏆',
+        title: 'مناظرة ومقابلة قيادة تنفيذية',
+        level: 'C2',
+        pro: true,
+        topicPrompt: 'مناظرة فكرية ومقابلة قيادة تنفيذية رفيعة المستوى باللغة الألمانية بمستوى C2',
+        situation: 'مقابلة مع مجلس الإدارة لمناقشة رؤية مستقبلية طويلة المدى مع الدفاع عن موقفك بحجج دقيقة وأسلوب بلاغي متزن.',
+        goals: [
+          { title: 'صُغ أطروحة مركزية واضحة دون إطالة', de: 'Ohne Umschweife: Nachhaltiges Wachstum setzt ein Gleichgewicht zwischen Innovation und Stabilität voraus.', ar: 'بصراحة مباشرة: النمو المستدام يتطلب توازناً بين الابتكار والاستقرار.' },
+          { title: 'فكّك حجة مضادة بدقة واحترام', de: 'Ihr Einwand ist durchaus nachvollziehbar, greift jedoch meines Erachtens zu kurz, da er den Kulturwandel ausblendet.', ar: 'اعتراضكم مفهوم تماماً، لكنه في رأيي قاصر لأنه يغفل التحول الثقافي.' },
+          { title: 'استخدم صياغة راقية للتعبير عن التوازن', de: 'Es bedarf einer ebenso konsequenten wie umsichtigen Steuerung dieser Transformation.', ar: 'يتطلب هذا التحول قيادة حازمة وحكيمة في آنٍ واحد.' },
+          { title: 'اختم برسالة قيادية ملهمة', de: 'Langfristig entscheidet nicht allein die Strategie, sondern das Vertrauen, das wir im Team schaffen.', ar: 'على المدى الطويل لا تحسم الاستراتيجية وحدها، بل الثقة التي نبنيها داخل الفريق.' }
         ]
       }
     ];
     let activeMissionId = null;
 
+    function isProLockedItem(item) {
+      if (!item || !item.pro) return false;
+      return typeof window.isSprichPaidActive === 'function' ? !window.isSprichPaidActive() : true;
+    }
+
     function renderMissionsList() {
       document.getElementById('msListPane').classList.remove('hidden');
       document.getElementById('msActivePane').classList.add('hidden');
       document.getElementById('msHeaderTitle').textContent = '🎯 مهمات المحاكاة الرسمية';
-      document.getElementById('msHeaderSub').textContent = 'اختار مهمة حقيقية وحقق أهدافها خطوة بخطوة';
+      document.getElementById('msHeaderSub').textContent = 'مرتّبة من الأسهل (A1) إلى الأصعب (C2)';
       const wrap = document.getElementById('msListPane');
       wrap.innerHTML = ROLEPLAY_MISSIONS.map(m => {
+        const locked = isProLockedItem(m);
         const done = ((state.missionProgress && state.missionProgress[m.id]) || []).length;
         const pct = Math.round((done / m.goals.length) * 100);
         return `<button type="button" data-open-mission="${m.id}"
-          class="w-full text-right rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 p-3.5 transition active:scale-[0.99] space-y-2">
+          class="w-full text-right rounded-2xl ${locked ? 'bg-slate-100/90 border-slate-200 opacity-90' : 'bg-slate-50 hover:bg-indigo-50 border-slate-200'} border p-3.5 transition active:scale-[0.99] space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xl">${m.emoji}</span>
               <div>
                 <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(m.title)}</h4>
-                <span class="text-[10px] font-bold text-slate-500 ltr">${escapeHtml(m.level)}</span>
+                <span class="text-[10px] font-bold ${locked ? 'text-amber-700' : 'text-slate-500'} ltr">${escapeHtml(m.level)}${locked ? ' • 🔒 للمشتركين' : ''}</span>
               </div>
             </div>
-            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${pct === 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${done}/${m.goals.length}</span>
+            ${locked
+              ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🔒 مقفولة</span>`
+              : `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${pct === 100 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${done}/${m.goals.length}</span>`
+            }
           </div>
           <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-            <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+            <div class="h-full ${locked ? 'bg-amber-400' : 'bg-emerald-500'} rounded-full" style="width:${locked ? 0 : pct}%"></div>
           </div>
         </button>`;
       }).join('');
@@ -5364,6 +5548,11 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     function openMission(id) {
       const m = ROLEPLAY_MISSIONS.find(x => x.id === id);
       if (!m) return;
+      if (isProLockedItem(m)) {
+        if (typeof window.openProLevelsModal === 'function') window.openProLevelsModal(m.level);
+        else if (typeof showToast === 'function') showToast('🔒 المستوى ' + m.level + ' بيفتح بعد تفعيل الاشتراك');
+        return;
+      }
       activeMissionId = id;
       document.getElementById('msListPane').classList.add('hidden');
       document.getElementById('msActivePane').classList.remove('hidden');
@@ -5482,9 +5671,66 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           { de: 'Alle Nachbarn sind freundlich und begrüßen ihn.', ar: 'كل الجيران لطفاء ويرحبون به.' },
           { de: 'Karim freut sich auf sein neues Leben in München.', ar: 'كريم سعيد بحياته الجديدة في ميونخ.' }
         ]
+      },
+      {
+        id: 'story_hybrid_work',
+        emoji: '💻',
+        title: 'قرار العمل الهجين',
+        level: 'B2',
+        pro: true,
+        part1: [
+          { de: 'In der Firma wird seit Wochen über das neue Arbeitsmodell diskutiert.', ar: 'تُناقَش في الشركة منذ أسابيع خطة نموذج العمل الجديد.' },
+          { de: 'Trotz einiger Bedenken befürwortet das Team zwei Tage Homeoffice pro Woche.', ar: 'رغم بعض التحفظات، يؤيد الفريق يومين من العمل المنزلي أسبوعياً.' },
+          { de: 'Die Leitung legt großen Wert darauf, dass der persönliche Austausch erhalten bleibt.', ar: 'تولي الإدارة أهمية كبيرة للحفاظ على التواصل الشخصي.' }
+        ],
+        question: 'ما الشرط الذي تهتم به الإدارة؟',
+        opts: ['الحفاظ على التواصل الشخصي', 'إغلاق المكتب تماماً', 'زيادة ساعات العمل'],
+        ans: 0,
+        part2: [
+          { de: 'Nach einer dreimonatigen Testphase steigt die Produktivität spürbar.', ar: 'بعد فترة تجريبية لثلاثة أشهر ترتفع الإنتاجية بشكل ملموس.' },
+          { de: 'Beide Seiten bewerten den Kompromiss als nachhaltigen Erfolg.', ar: 'يقيّم الطرفان الحل الوسط بوصفه نجاحاً مستداماً.' }
+        ]
+      },
+      {
+        id: 'story_ai_education',
+        emoji: '🤖',
+        title: 'الذكاء الاصطناعي في التعليم',
+        level: 'C1',
+        pro: true,
+        part1: [
+          { de: 'Eine aktuelle Studie legt nahe, dass digitale Assistenten das Lernen tiefgreifend verändern.', ar: 'تشير دراسة حديثة إلى أن المساعدات الرقمية تغيّر عملية التعلم بعمق.' },
+          { de: 'Wenngleich individuelle Übungen enorm profitieren, warnen Experten vor oberflächlicher Abhängigkeit.', ar: 'ورغم استفادة التمارين الفردية، يحذر الخبراء من الاعتماد السطحي.' },
+          { de: 'In Anbetracht dieser Entwicklung bedarf es klarer pädagogischer Leitlinien.', ar: 'في ضوء هذا التطور، هناك حاجة إلى ضوابط تربوية واضحة.' }
+        ],
+        question: 'ممَّ يحذّر الخبراء في الدراسة؟',
+        opts: ['من الاعتماد السطحي على التقنية', 'من قلة الأجهزة في المدارس', 'من ارتفاع أسعار الكتب'],
+        ans: 0,
+        part2: [
+          { de: 'Die Schulen, die Reflexion und Technik verbinden, erzielen belastbare Ergebnisse.', ar: 'تحقق المدارس التي تدمج التفكير النقدي بالتقنية نتائج موثوقة.' },
+          { de: 'Somit erweist sich der Mensch weiterhin als unverzichtbarer Begleiter im Lernprozess.', ar: 'وهكذا يظل الإنسان رفيقاً لا غنى عنه في مسار التعلم.' }
+        ]
+      },
+      {
+        id: 'story_digital_silence',
+        emoji: '📜',
+        title: 'الفن والهدوء في الزمن الرقمي',
+        level: 'C2',
+        pro: true,
+        part1: [
+          { de: 'Im unaufhörlichen Strom flüchtiger Eindrücke mutet echte Konzentration beinahe anachronistisch an.', ar: 'في خضم سيل الانطباعات العابرة، يبدو التركيز الحقيقي وكأنه شيء من زمن آخر.' },
+          { de: 'Dennoch entfaltet ein präzise formulierter Text seine Wirkung erst in der Stille.', ar: 'ومع ذلك، لا يكشف النص المصاغ بدقة عن كامل أثره إلا في السكون.' },
+          { de: 'Zwischen den Zeilen schwingt oft mehr Gehalt mit, als ein flüchtiger Blick je erfassen könnte.', ar: 'كثيراً ما يحمل ما بين السطور مضموناً أعمق مما تلتقطه نظرة عابرة.' }
+        ],
+        question: 'أين يظهر الأثر الكامل للنص الدقيق وفق القصة؟',
+        opts: ['في السكون والتأمل', 'في القراءة السريعة فقط', 'في كثره التعليقات'],
+        ans: 0,
+        part2: [
+          { de: 'Es bedarf eines wachen Sprachgefühls, um die feinsinnigen Nuancen zu würdigen.', ar: 'يلزم حس لغوي يقظ لتقدير الفروق الأسلوبية الدقيقة.' },
+          { de: 'Wer sich diese Zeit nimmt, entdeckt hinter der Oberfläche eine überraschende Klarheit.', ar: 'من يمنح نفسه هذا الوقت يكتشف خلف السطح وضوحاً مدهشاً.' }
+        ]
       }
     ];
-    let activeStory = null, stShowAr = true, stStopFlag = false, stUnlocked2 = false;
+    let activeStory = null, stShowAr = false, stStopFlag = false, stUnlocked2 = false;
 
     function renderStoriesList() {
       stStopFlag = true;
@@ -5492,20 +5738,32 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       document.getElementById('stReaderPane').classList.add('hidden');
       const wrap = document.getElementById('stListPane');
       wrap.innerHTML = INTERACTIVE_STORIES.map(s => {
+        const locked = isProLockedItem(s);
         const done = (state.completedStories || []).includes(s.id);
         return `<button type="button" data-open-story="${s.id}"
-          class="w-full text-right rounded-2xl bg-slate-50 hover:bg-amber-50 border border-slate-200 p-3.5 flex items-center justify-between gap-2 transition active:scale-[0.99]">
+          class="w-full text-right rounded-2xl ${locked ? 'bg-slate-100/90 border-slate-200 opacity-90' : 'bg-slate-50 hover:bg-amber-50 border-slate-200'} border p-3.5 flex items-center justify-between gap-2 transition active:scale-[0.99]">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl">${s.emoji}</span>
             <div>
               <h4 class="text-xs font-extrabold text-slate-900">${escapeHtml(s.title)}</h4>
-              <span class="text-[10px] font-bold text-slate-500 ltr">${s.level} • ${s.part1.length + s.part2.length} جمل</span>
+              <span class="text-[10px] font-bold ${locked ? 'text-amber-700' : 'text-slate-500'} ltr">${s.level} • ${s.part1.length + s.part2.length} جمل${locked ? ' • 🔒' : ''}</span>
             </div>
           </div>
-          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${done ? 'مكتملة ✓' : 'اقرأ'}</span>
+          ${locked
+            ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🔒 مقفولة</span>`
+            : `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${done ? 'مكتملة ✓' : 'اقرأ'}</span>`
+          }
         </button>`;
       }).join('');
-      wrap.querySelectorAll('[data-open-story]').forEach(b => b.addEventListener('click', () => openStory(b.dataset.openStory)));
+      wrap.querySelectorAll('[data-open-story]').forEach(b => b.addEventListener('click', () => {
+        const s = INTERACTIVE_STORIES.find(x => x.id === b.dataset.openStory);
+        if (s && isProLockedItem(s)) {
+          if (typeof window.openProLevelsModal === 'function') window.openProLevelsModal(s.level);
+          else if (typeof showToast === 'function') showToast('🔒 المستوى ' + s.level + ' بيفتح بعد تفعيل الاشتراك');
+          return;
+        }
+        openStory(b.dataset.openStory);
+      }));
     }
 
     function renderStorySentences(containerId, list, offsetIdx) {
@@ -5553,7 +5811,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       stUnlocked2 = (state.completedStories || []).includes(id);
       stStopFlag = false;
       document.getElementById('stListPane').classList.add('hidden');
-      document.getElementById('stReaderPane').classList.remove('hidden');
+      document.getElementById('stReaderPane').classList.remove('hidden'); stShowAr = false; const _tb = document.getElementById('stToggleArBtn'); if (_tb) _tb.textContent = 'إظهار الترجمة';
       document.getElementById('stHeaderTitle').textContent = `${activeStory.emoji} ${activeStory.title}`;
       document.getElementById('stHeaderSub').textContent = `مستوى ${activeStory.level} • اضغط على أي كلمة لمعناها`;
       document.getElementById('stToggleArBtn').textContent = stShowAr ? 'إخفاء الترجمة' : 'إظهار الترجمة';
@@ -6460,9 +6718,24 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
     // --- 3. KASUS LAB ---
     const KASUS_DATA = {
-      nom: { title: 'حالة الرفع — الفاعل (Wer? Was?)', arts: [['مذكر','der','ein'],['مؤنث','die','eine'],['محايد','das','ein'],['جمع','die','—']], ex: 'Der Mann trinkt Kaffee.', why: 'هنا الرجل هو اللي بيقوم بالفعل (فاعل)، فالأداة بتفضل زي ما هي: der.' },
-      akk: { title: 'حالة النصب — المفعول به (Wen? Was?)', arts: [['مذكر','den ⚠️','einen ⚠️'],['مؤنث','die','eine'],['محايد','das','ein'],['جمع','die','—']], ex: 'Ich sehe den Mann.', why: 'المذكر بس هو اللي بيتغيّر في Akkusativ: der → den و ein → einen.' },
-      dat: { title: 'حالة الجر — المستلم / بعد mit, zu, bei (Wem?)', arts: [['مذكر','dem ⚠️','einem ⚠️'],['مؤنث','der ⚠️','einer ⚠️'],['محايد','dem ⚠️','einem ⚠️'],['جمع','den +n ⚠️','—']], ex: 'Ich helfe dem Mann.', why: 'كل الأدوات بتتغيّر في Dativ! المذكر والمحايد → dem، والمؤنث → der.' }
+      nom: {
+        title: 'حالة الرفع — الفاعل <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">(Wer? Was?)</span>',
+        arts: [['مذكر','der','ein'],['مؤنث','die','eine'],['محايد','das','ein'],['جمع','die','—']],
+        ex: 'Der Mann trinkt Kaffee.',
+        why: 'هنا الرجل هو اللي بيقوم بالفعل (فاعل)، فالأداة بتفضل زي ما هي: <span dir="ltr" style="display:inline-block;font-weight:800">der</span>.'
+      },
+      akk: {
+        title: 'حالة النصب — المفعول به <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">(Wen? Was?)</span>',
+        arts: [['مذكر','den ⚠️','einen ⚠️'],['مؤنث','die','eine'],['محايد','das','ein'],['جمع','die','—']],
+        ex: 'Ich sehe den Mann.',
+        why: 'المذكر بس هو اللي بيتغيّر في <span dir="ltr" style="display:inline-block;font-weight:800">Akkusativ</span>: <span dir="ltr" style="display:inline-block;font-weight:800">der → den</span> و <span dir="ltr" style="display:inline-block;font-weight:800">ein → einen</span>.'
+      },
+      dat: {
+        title: 'حالة الجر — المستلم / بعد <span dir="ltr" style="display:inline-block;unicode-bidi:isolate">mit, zu, bei (Wem?)</span>',
+        arts: [['مذكر','dem ⚠️','einem ⚠️'],['مؤنث','der ⚠️','einer ⚠️'],['محايد','dem ⚠️','einem ⚠️'],['جمع','den +n ⚠️','—']],
+        ex: 'Ich helfe dem Mann.',
+        why: 'كل الأدوات بتتغيّر في <span dir="ltr" style="display:inline-block;font-weight:800">Dativ</span>! المذكر والمحايد <span dir="ltr" style="display:inline-block;font-weight:800">→ dem</span>، والمؤنث <span dir="ltr" style="display:inline-block;font-weight:800">→ der</span>.'
+      }
     };
     const KASUS_QUIZ = [
       { p: 'Ich kaufe ___ Kaffee. (der Kaffee)', ar: 'أشتري القهوة (مفعول به Akkusativ)', opts: ['der','den','dem'], ans: 1 },
@@ -6477,14 +6750,47 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         const on = b.dataset.kasusCase === c;
         b.className = on ? 'kasus-case-btn py-1.5 rounded-lg bg-white text-teal-700 text-[11px] font-extrabold shadow-sm' : 'kasus-case-btn py-1.5 rounded-lg text-slate-600 text-[11px] font-extrabold';
       });
+      const KASUS_TIPS = {
+        'akk|مذكر|1': 'اتغيّرت من der إلى den لأن المذكر هو الوحيد اللي بيتغيّر في Akkusativ.',
+        'akk|مذكر|2': 'اتغيّرت من ein إلى einen لأن المذكر هو الوحيد اللي بيتغيّر في Akkusativ.',
+        'dat|مذكر|1': 'في Dativ المذكر بيتغيّر من der إلى dem.',
+        'dat|مذكر|2': 'في Dativ نكرة المذكر بتتغيّر من ein إلى einem.',
+        'dat|مؤنث|1': 'في Dativ المؤنث بيتغيّر من die إلى der.',
+        'dat|مؤنث|2': 'في Dativ نكرة المؤنث بتتغيّر من eine إلى einer.',
+        'dat|محايد|1': 'في Dativ المحايد بيتغيّر من das إلى dem.',
+        'dat|محايد|2': 'في Dativ نكرة المحايد بتتغيّر من ein إلى einem.',
+        'dat|جمع|1': 'في Dativ الجمع بيتغيّر من die إلى den مع إضافة n في آخر الاسم.'
+      };
+      const cellHtml = (g, txt, cls, col) => {
+        const tip = KASUS_TIPS[c + '|' + g + '|' + col] || '';
+        const hasWarn = txt.includes('⚠️');
+        return `<div ${hasWarn ? `data-ktip="${escapeHtml(tip)}"` : ''} class="bg-white rounded-lg py-1.5 border ${hasWarn ? 'border-amber-300 cursor-pointer select-none' : 'border-slate-200'} ${cls} flex items-center justify-center" dir="ltr" style="direction:ltr;text-align:center;${hasWarn ? 'touch-action:none;' : ''}">${txt}</div>`;
+      };
       document.getElementById('kasusCard').innerHTML = `
-        <p class="text-xs font-extrabold text-slate-900">${d.title}</p>
-        <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] font-extrabold">
+        <p class="text-xs font-extrabold text-slate-900 text-right leading-relaxed">${d.title}</p>
+        <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] font-extrabold relative">
           <div class="text-slate-400">النوع</div><div class="text-slate-400">معرّف</div><div class="text-slate-400">نكرة</div>
-          ${d.arts.map(([g, a1, a2]) => `<div class="bg-white rounded-lg py-1 border border-slate-200">${g}</div><div class="bg-white rounded-lg py-1 border border-slate-200 ltr text-teal-800">${a1}</div><div class="bg-white rounded-lg py-1 border border-slate-200 ltr text-indigo-700">${a2}</div>`).join('')}
+          ${d.arts.map(([g, a1, a2]) => `<div class="bg-white rounded-lg py-1.5 border border-slate-200 flex items-center justify-center">${g}</div>${cellHtml(g, a1, 'text-teal-800', 1)}${cellHtml(g, a2, 'text-indigo-700', 2)}`).join('')}
         </div>
-        <p class="text-sm font-extrabold text-slate-900 ltr bg-white rounded-xl p-2 border border-slate-200 text-center">${d.ex}</p>
-        <p class="text-[11px] font-semibold text-slate-600">${d.why}</p>`;
+        <div id="kasusHoldTip" class="hidden rounded-xl bg-slate-900 text-amber-300 text-[11px] font-extrabold px-3 py-2 text-center shadow-lg"></div>
+        <p class="text-sm font-extrabold text-slate-900 bg-white rounded-xl p-2.5 border border-slate-200" dir="ltr" style="direction:ltr;unicode-bidi:isolate;text-align:center;">${d.ex}</p>
+        <p class="text-[11px] font-semibold text-slate-600 text-right leading-relaxed">${d.why}</p>`;
+      const tipBox = document.getElementById('kasusHoldTip');
+      const hideTip = () => { if (tipBox) { tipBox.classList.add('hidden'); tipBox.textContent = ''; } };
+      document.getElementById('kasusCard').querySelectorAll('[data-ktip]').forEach(el => {
+        const showTip = (ev) => {
+          if (!tipBox) return;
+          tipBox.textContent = '⚠️ ' + el.getAttribute('data-ktip');
+          tipBox.classList.remove('hidden');
+        };
+        el.addEventListener('pointerdown', showTip);
+        el.addEventListener('pointerup', hideTip);
+        el.addEventListener('pointercancel', hideTip);
+        el.addEventListener('pointerleave', hideTip);
+        el.addEventListener('touchstart', showTip, { passive: true });
+        el.addEventListener('touchend', hideTip);
+        el.addEventListener('touchcancel', hideTip);
+      });
     }
     function renderKasusQuiz() {
       const q = KASUS_QUIZ[kqIdx % KASUS_QUIZ.length];
@@ -7774,7 +8080,46 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     ['Meiner Meinung nach ist Homeoffice praktisch, aber man ist oft allein.','إيه العيب؟','الوحدة','الزحمة','التكلفة','allein = وحيد'],
     ['Ich habe mich um die Stelle beworben und warte auf eine Antwort.','وضعه إيه؟','قدّم ومستني الرد','اتقبل','اترفض','sich bewerben um = يتقدم لوظيفة'],
     ['Je früher man bucht, desto billiger ist das Ticket.','التذكرة أرخص إمتى؟','لو حجزت بدري','في آخر لحظة','في الصيف','je … desto = كلما … كلما']],
-   W: ['اكتب رأيك في تعلم الألمانية من أجل العمل (استخدم weil أو obwohl).','اكتب شكوى لفندق بسبب مشكلة في الغرفة.','هل العمل من البيت أفضل؟ اكتب رأيك وسببين.'] }
+   W: ['اكتب رأيك في تعلم الألمانية من أجل العمل (استخدم weil أو obwohl).','اكتب شكوى لفندق بسبب مشكلة في الغرفة.','هل العمل من البيت أفضل؟ اكتب رأيك وسببين.'] },
+   B2: { L: [
+    ['Trotz der wirtschaftlichen Herausforderungen bleibt die Nachfrage nach Fachkräften hoch.','المعنى؟','الطلب على الكفاءات لسه عالي رغم التحديات','الطلب قل بسبب الاقتصاد','مفيش فرص عمل','trotz + Genitiv = بالرغم من'],
+    ['Es ist ratsam, vor dem Umzug die Nebenkosten sorgfältig zu prüfen.','النصيحة؟','راجع المصاريف الإضافية قبل النقل','انقل فوراً من غير عقد','اطلب إيجار أعلى','ratsam = من المستحسن'],
+    ['Er legte großen Wert darauf, alle Fristen einzuhalten.','بيهتم بإيه؟','الالتزام بكل المواعيد النهائية','تأجيل المشاريع','إلغاء العقود','Wert legen auf = يولي أهمية لـ'],
+    ['Sowohl die Kosten als auch der Zeitaufwand müssen berücksichtigt werden.','إيه المطلوب؟','مراعاة التكلفة والوقت معاً','تقليل الوقت فقط','تجاهل التكلفة','sowohl … als auch = كلا من … و …'],
+    ['Die Maßnahme hat sich langfristig als wirksam erwiesen.','نتيجة الإجراء؟','أثبت فاعليته على المدى الطويل','فشل بسرعة','اتلغى','sich erweisen als = يثبت أنه']],
+   H: [
+    ['Hätten wir früher angefangen, wären wir längst fertig.','الحقيقة إيه؟','مبدأوش بدري ولسه مخلصوش','خلصوا بدري','هيبدأوا بكرة','Konjunktiv II للماضي الافتراضي'],
+    ['Er behauptet, von dem Problem nichts gewusst zu haben.','بيقول إيه؟','بيدّعي إنه مكنش يعرف المشكلة','اعترف بالغلط','حل المشكلة','Infinitiv II في الماضي'],
+    ['Die Ergebnisse werden voraussichtlich nächste Woche veröffentlicht.','إمتى النتائج؟','على الأرجح الأسبوع الجاي','النهاردة بالليل','الشهر اللي فات','voraussichtlich = من المتوقع'],
+    ['Im Vergleich zum Vorjahr ist der Umsatz deutlich gestiegen.','المبيعات؟','زادت بوضوح عن السنة اللي فاتت','نزلت','زي ما هي','im Vergleich zu = بالمقارنة بـ'],
+    ['Sie sollten Ihre Entscheidung noch einmal überdenken.','النصيحة؟','فكر في قرارك تاني','نفذه فوراً','انساه','überdenken = يعيد التفكير']],
+   W: ['اكتب رأيك في مزايا وعيوب العمل الهجين (Hybridarbeit).','اكتب إيميل رسمي لطلب تعديل شروط عقد أو ميعاد تسليم.'] },
+   C1: { L: [
+    ['Die Studie legt nahe, dass digitale Medien das Leseverhalten nachhaltig verändern.','الدراسة بتشير لإيه؟','الإعلام الرقمي بيغيّر سلوك القراءة بشكل مستدام','القراءة الورقية اختفت تماماً','مفيش تأثير','nahelegen = يوحي/يشير إلى'],
+    ['Wenngleich das Konzept überzeugt, mangelt es bislang an der praktischen Umsetzung.','العقبة فين؟','نقص التنفيذ العملي رغم قوة الفكرة','الفكرة ضعيفة','التمويل متوقف','wenngleich = وإن كان'],
+    ['Die Debatte hat eine bislang vernachlässigte Dimension der Digitalisierung offengelegt.','النقاش عمل إيه؟','كشف بُعداً كان مهملاً في الرقمنة','قفل الموضوع','تجاهل التقنية','offenlegen = يكشف النقاب عن'],
+    ['In Anbetracht der knappen Ressourcen bedarf es einer klaren Priorisierung.','إيه المطلوب؟','تحديد أولويات واضحة بسبب قلة الموارد','زيادة الإنفاق فوراً','إيقاف المشروع','in Anbetracht + Gen. = نظراً لـ'],
+    ['Der Vorschlag stieß in Fachkreisen auf erhebliche Skepsis.','رد فعل الخبراء؟','شك وتحفظ كبير','موافقة بالإجماع','لا مبالاة','Skepsis = تشكك']],
+   H: [
+    ['Es steht außer Frage, dass diese Reform tiefgreifende Konsequenzen mit sich bringt.','المعنى؟','لا شك إن الإصلاح له عواقب عميقة','التغيير بسيط','ملوش تأثير','außer Frage stehen = لا شك فيه'],
+    ['Je differenzierter die Analyse, desto belastbarer fallen die Schlussfolgerungen aus.','النتيجة؟','كل ما التحليل يكون أدق تكون النتائج أوثق','التحليل السريع أفضل','مفيش فرق','belastbar = موثوق'],
+    ['Man darf nicht außer Acht lassen, wie stark der Kontext die Bedeutung prägt.','التحذير؟','متهملش دور السياق في المعنى','السياق غير مهم','المعنى ثابت','außer Acht lassen = يتجاهل'],
+    ['Die Verantwortlichen räumten ein, den Zeitplan unterschätzt zu haben.','اعترفوا بإيه؟','إنهم قدّروا الجدول الزمني بأقل من حجمه','إنهم خلصوا بدري','إنهم لغوا الخطة','einräumen = يقرّ/يعترف'],
+    ['Aufgrund widersprüchlicher Aussagen lässt sich der Vorfall kaum eindeutig klären.','الوضع؟','صعب توضيح الواقعة بسبب تناقض التصريحات','الحقيقة واضحة','اتقفل الملف','widersprüchlich = متناقض']],
+   W: ['ناقش أثر الذكاء الاصطناعي على سوق العمل بلغة أكاديمية متماسكة.','اكتب ملخصاً نقدياً لقضية تعليمية أو اجتماعية معاصرة.'] },
+   C2: { L: [
+    ['Sein Argument besticht zwar durch Eloquenz, hält jedoch einer nüchternen Prüfung kaum stand.','نقد الحجة؟','بليغة لكنها مش بتصمد قدام الفحص الموضوعي','ضعيفة الصياغة','مقنعة تماماً','standhalten + Dat. = يصمد أمام'],
+    ['Die Verfasserin bedient sich einer feinsinnigen Ironie, um gesellschaftliche Missstände bloßzustellen.','أسلوب الكاتبة؟','سخرية دقيقة لكشف الخلل الاجتماعي','مدح صريح','وصف حيادي','bloßstellen = يفضح/يكشف'],
+    ['Der Text entfaltet seine volle Wirkung erst im Zusammenspiel von Form und Gehalt.','تأثير النص بييجي من إيه؟','تكامل الشكل والمضمون','الطول فقط','الترجمة الحرفية','Gehalt = المضمون العميق'],
+    ['Diese Formulierung mutet im heutigen Sprachgebrauch geradezu anachronistisch an.','وصف الصياغة؟','تبدو قديمة وغير مناسبة للعصر','حديثة جداً','عامية','anachronistisch = متجاوز للزمن'],
+    ['Zwischen den Zeilen schwingt eine unverkennbare Ernüchterung mit.','الإحساس الضمني؟','خيبة أمل واضحة بين السطور','حماس شديد','لامبالاة','Ernüchterung = خيبة أمل/إفاقة']],
+   H: [
+    ['Ohne Umschweife brachte er das eigentliche Dilemma auf den Punkt.','عمل إيه؟','دخل في صلب المعضلة من غير لف ودوران','تهرّب من السؤال','غيّر الموضوع','ohne Umschweife = بصراحة مباشرة'],
+    ['Die Nuanciertheit seiner Stellungnahme entzieht sich einer simplen Kategorisierung.','وصف موقفه؟','دقيق ومتدرج يصعب تصنيفه ببساطة','أبيض وأسود','متناقض','sich entziehen + Dat. = يفلت من'],
+    ['Was auf den ersten Blick wie ein Zugeständnis wirkt, erweist sich als geschickter Schachzug.','الحقيقة؟','اللي يبان تنازل طلع خطوة ذكية','خطأ فادح','هزيمة','Schachzug = نقلة ذكية'],
+    ['Es bedarf eines wachen Sprachgefühls, um diese feinen Bedeutungsunterschiede zu erfassen.','المطلوب؟','حس لغوي يقظ لفهم الفروق الدقيقة','حفظ القواعد فقط','الترجمة الحرفية','Sprachgefühl = حس لغوي'],
+    ['Seine Replik fiel ebenso pointiert wie versöhnlich aus.','وصف رده؟','لاذع/دقيق وفي نفس الوقت تصالحي','هجومي فقط','غامض','pointiert = محكم/لاذع']],
+   W: ['اكتب مقالاً تحليلياً موجزاً عن التوازن بين الحرية الفردية والمسؤولية المجتمعية.','حلّل أهمية الفروق الأسلوبية الدقيقة في الترجمة الأدبية.'] }
   };
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7831,15 +8176,30 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     }
     if (mine !== run) return;
     const total = L + H + W;
+    let savedMistakes = 0;
+    if (typeof addMistake === 'function') {
+      const saveQ = (list, cat) => list.forEach(it => {
+        if (it.got !== it.q[2]) {
+          if (addMistake({ wrong: it.got ? it.got : '(بدون إجابة)', correct: it.q[2], category: cat, translationAr: it.q[1], explanationAr: it.q[5] + ' — النص: ' + it.q[0], source: 'محاكي امتحان ' + lvl })) savedMistakes++;
+        }
+      });
+      saveQ(ex.L, 'قراءة');
+      saveQ(ex.H, 'استماع');
+      fixes.forEach(f => {
+        if (f && f.right && addMistake({ wrong: f.wrong || '', correct: f.right, category: 'كتابة', explanationAr: f.why || '', source: 'كتابة امتحان ' + lvl })) savedMistakes++;
+      });
+    }
+    const mistakeNote = savedMistakes > 0 ? '<p style="margin-top:6px;font-size:11px;font-weight:800;color:#b45309">📌 تم حفظ ' + savedMistakes + ' خطأ في تبويب «الأخطاء» لمراجعتها</p>' : '';
+    const shareBtnHtml = '<button id="gtShareBtn" type="button" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#0f766e,#0284c7);color:#fff;border-radius:12px;padding:10px;font-weight:800;font-size:12px">📤 شارك بطاقة نتيجتك (صورة)</button>';
     const review = (title, l) => '<p style="font-weight:800">' + title + '</p>' + l.map(it => { const ok = it.got === it.q[2]; return '<div style="' + card + '">' + (ok ? '✅ ' : '❌ ') + '<span dir="ltr">' + esc(it.q[0]) + '</span><br>إجابتك: ' + esc(it.got || 'مجاوبتش') + (ok ? '' : '<br><b>الصح: ' + esc(it.q[2]) + '</b>') + '<br><small>' + esc(it.q[5]) + '</small></div>'; }).join('');
-    $('gtExamBody').innerHTML = '<div style="' + card + ';text-align:center"><p style="font-size:30px;font-weight:800">' + total + ' / 100</p><p>' + (total >= 60 ? '🎉 ناجح' : '💪 محتاج مراجعة') + '</p><p>قراءة ' + L + '/35 • استماع ' + H + '/35 • كتابة ' + W + '/30</p></div>' + review('القراءة', ex.L) + review('الاستماع', ex.H) +
+    $('gtExamBody').innerHTML = '<div style="' + card + ';text-align:center"><p style="font-size:30px;font-weight:800">' + total + ' / 100</p><p>' + (total >= 60 ? '🎉 ناجح' : '💪 محتاج مراجعة') + '</p><p>قراءة ' + L + '/35 • استماع ' + H + '/35 • كتابة ' + W + '/30</p>' + mistakeNote + shareBtnHtml + '</div>' + review('القراءة', ex.L) + review('الاستماع', ex.H) +
       '<p style="font-weight:800">الكتابة</p><div style="' + card + '"><p dir="ltr">' + esc(ex.text) + '</p><p>' + esc(note) + '</p>' + fixes.map(f => '<p dir="ltr">❌ ' + esc(f.wrong) + ' → ✅ <b>' + esc(f.right) + '</b></p><small>' + esc(f.why) + '</small>').join('') + '</div><button type="button" id="gtAgain" style="width:100%;background:#0f172a;color:#fbbf24;border-radius:12px;padding:10px;font-weight:800">امتحان جديد 🔄</button>';
-    $('gtAgain').onclick = start;
+    $('gtAgain').onclick = start; const sb = $('gtShareBtn'); if (sb) sb.onclick = () => { if (typeof window.shareSprichResultCard === 'function') window.shareSprichResultCard({ lvl, total, L, H, W }); };
   }
   submit.onclick = next;
   fresh('openGoetheBtn').onclick = () => { $('goetheModal').classList.remove('hidden'); start(); };
   document.querySelectorAll('.gt-lvl-btn').forEach(b => fresh_(b));
-  function fresh_(o) { const n = o.cloneNode(true); o.replaceWith(n); n.onclick = () => { lvl = n.dataset.gtLvl; start(); }; }
+  function fresh_(o) { const n = o.cloneNode(true); o.replaceWith(n); n.onclick = () => { const target = n.dataset.gtLvl; if (['B2','C1','C2'].includes(target) && typeof window.isSprichPaidActive === 'function' && !window.isSprichPaidActive()) { if (typeof window.openProLevelsModal === 'function') window.openProLevelsModal(target); else if (typeof showToast === 'function') showToast('🔒 المستوى ' + target + ' بيفتح تلقائي بعد تفعيل الاشتراك بالكود'); return; } lvl = target; start(); }; }
 })();
 </script>
 <script>
@@ -7862,5 +8222,503 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   setTab(isApple);
 })();
 </script>
+<script>
+(function () {
+  var PRO = ['B2', 'C1', 'C2'];
+  var LABELS = {
+    B2: 'B2 — فوق المتوسط',
+    C1: 'C1 — متقدم',
+    C2: 'C2 — إتقان تام'
+  };
+  window.isSprichPaidActive = function () {
+    try {
+      var saved = JSON.parse(localStorage.getItem('sprichde_activation_v2') || 'null');
+      if (!saved || !saved.phone || !saved.code) return false;
+      if (typeof verifySprichdeCode !== 'function') return false;
+      if (!verifySprichdeCode(saved.phone, saved.code)) return false;
+      if (typeof window.sprichExpired === 'function' && window.sprichExpired()) return false;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  function syncProLevelUI() {
+    var paid = window.isSprichPaidActive();
+    var sel = document.getElementById('levelSelect');
+    if (sel) {
+      PRO.forEach(function (lv) {
+        var opt = sel.querySelector('option[value="' + lv + '"]');
+        if (opt) opt.textContent = paid ? LABELS[lv] : (LABELS[lv] + ' 🔒');
+      });
+      if (!paid && PRO.indexOf(sel.value) !== -1) {
+        sel.value = 'B1';
+      }
+    }
+    document.querySelectorAll('.gt-lvl-btn').forEach(function (b) {
+      var lv = b.dataset.gtLvl;
+      if (PRO.indexOf(lv) !== -1) {
+        b.textContent = paid ? lv : (lv + '🔒');
+      }
+    });
+  }
+  var sel = document.getElementById('levelSelect');
+  if (sel) {
+    var lastFree = PRO.indexOf(sel.value) === -1 ? sel.value : 'B1';
+    sel.addEventListener('change', function (ev) {
+      if (PRO.indexOf(sel.value) !== -1 && !window.isSprichPaidActive()) {
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+        sel.value = lastFree || 'B1';
+        if (typeof window.openProLevelsModal === 'function') {
+          window.openProLevelsModal(sel.value);
+        } else if (typeof showToast === 'function') {
+          showToast('🔒 المستويات المتقدمة B2 / C1 / C2 بتفتح تلقائي بعد تفعيل الاشتراك بالكود');
+        }
+        return false;
+      }
+      lastFree = sel.value;
+    }, true);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') syncProLevelUI();
+  });
+  var openExam = document.getElementById('openGoetheBtn');
+  if (openExam) {
+    openExam.addEventListener('click', syncProLevelUI, true);
+  }
+  syncProLevelUI();
+})();
+</script>
+    <!-- Required Name Modal for Shareable Result Card -->
+    <div id="certNameModal" style="z-index:96;padding:24px 14px;" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center">
+      <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl space-y-3 text-center fade-in" dir="rtl">
+        <div class="w-12 h-12 mx-auto rounded-full bg-sky-100 border border-sky-200 flex items-center justify-center text-2xl">📝</div>
+        <div class="space-y-1">
+          <h3 class="text-sm font-extrabold text-slate-900">اكتب اسمك الأول</h3>
+          <p class="text-[11px] font-bold text-slate-500">لازم تكتب اسمك الحقيقي عشان يظهر على بطاقة النتيجة قبل المشاركة</p>
+        </div>
+        <input id="certNameInput" type="text" maxlength="40" placeholder="مثال: أحمد محمد"
+          class="w-full h-11 px-3 rounded-2xl bg-slate-100 border-2 border-slate-200 focus:border-sky-600 focus:bg-white focus:outline-none text-xs font-extrabold text-center text-slate-900" />
+        <p id="certNameErr" class="hidden text-[11px] font-extrabold text-rose-600">لازم تكتب اسمك (3 حروف على الأقل) قبل إصدار البطاقة.</p>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="certNameConfirmBtn" type="button"
+            class="py-2.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold active:scale-95 transition">
+            إصدار البطاقة 📤
+          </button>
+          <button id="certNameCancelBtn" type="button"
+            class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold">
+            إلغاء
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Pro Levels Activation Modal (B2 / C1 / C2) -->
+    <div id="proLevelsModal" style="z-index:95;padding:24px 14px;" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center">
+      <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl space-y-3.5 text-center fade-in" dir="rtl">
+        <div class="flex items-center justify-end">
+          <button id="closeProModalBtn" type="button" aria-label="إغلاق"
+            class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold">✕</button>
+        </div>
+        <div class="w-16 h-16 mx-auto -mt-3 rounded-full bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-3xl">👑</div>
+        <div class="space-y-1">
+          <h3 class="text-base font-extrabold text-slate-900">افتح مستويات B2 • C1 • C2</h3>
+          <p class="text-[11px] font-bold text-slate-500">كمّل رحلتك وافتح المحتوى والامتحانات المتقدمة</p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2 text-right text-[11px] font-bold text-slate-700">
+          <p>✅ وصول كامل لمستويات <span dir="ltr">B2 / C1 / C2</span> في الإعدادات</p>
+          <p>✅ امتحانات قراءة واستماع وكتابة متقدمة بتصحيح ذكي</p>
+          <p>✅ بطاقة نتيجة من <span dir="ltr">SprichDE</span> قابلة للمشاركة</p>
+        </div>
+        <div class="space-y-2 pt-1">
+          <a id="proModalWaBtn"
+            href="https://wa.me/201287634041?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D9%81%D8%B9%D9%91%D9%84%20%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%D9%8A%20%D9%81%D9%8A%20SprichDE%20%D9%84%D9%81%D8%AA%D8%AD%20%D9%85%D8%B3%D8%AA%D9%88%D9%8A%D8%A7%D8%AA%20B2%20%2F%20C1%20%2F%20C2"
+            target="_blank" rel="noopener noreferrer"
+            class="w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span>💬</span>
+            <span>فعّل اشتراكك عبر واتساب</span>
+          </a>
+          <button id="proModalLaterBtn" type="button"
+            class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold">
+            لاحقاً
+          </button>
+        </div>
+      </div>
+    </div>
+<script>
+(function () {
+  var pm = document.getElementById('proLevelsModal');
+  var c1 = document.getElementById('closeProModalBtn');
+  var c2 = document.getElementById('proModalLaterBtn');
+  var wa = document.getElementById('proModalWaBtn');
+  function closePm() { if (pm) pm.classList.add('hidden'); }
+  if (c1) c1.addEventListener('click', closePm);
+  if (c2) c2.addEventListener('click', closePm);
+  if (pm) pm.addEventListener('click', function (ev) { if (ev.target === pm) closePm(); });
+  window.openProLevelsModal = function (targetLvl) {
+    if (!pm) return;
+    if (wa) {
+      var msg = 'السلام عليكم، عايز أفعّل اشتراكي في SprichDE لفتح مستوى ' + (targetLvl || 'B2 / C1 / C2');
+      wa.href = 'https://wa.me/201287634041?text=' + encodeURIComponent(msg);
+    }
+    pm.classList.remove('hidden');
+  };
+
+  // Feature #1: Shareable 1080x1080 PNG Result Card (Strict Name Modal)
+  var _pendingCertRes = null;
+  var _cm = document.getElementById('certNameModal');
+  var _ci = document.getElementById('certNameInput');
+  var _ce = document.getElementById('certNameErr');
+  var _cok = document.getElementById('certNameConfirmBtn');
+  var _cno = document.getElementById('certNameCancelBtn');
+  function _closeCm() { if (_cm) _cm.classList.add('hidden'); _pendingCertRes = null; }
+  if (_cno) _cno.addEventListener('click', _closeCm);
+  if (_cm) _cm.addEventListener('click', function (ev) { if (ev.target === _cm) _closeCm(); });
+  if (_ci) _ci.addEventListener('input', function () {
+    if (_ce) _ce.classList.add('hidden');
+    _ci.classList.remove('border-rose-500');
+  });
+  function _submitCertName() {
+    if (!_ci || !_pendingCertRes) return;
+    var val = (_ci.value || '').trim().replace(/\s+/g, ' ');
+    if (val.length < 3) {
+      if (_ce) _ce.classList.remove('hidden');
+      _ci.classList.add('border-rose-500');
+      _ci.focus();
+      return;
+    }
+    try { localStorage.setItem('sprichde_cert_name', val); } catch (e) {}
+    var r = _pendingCertRes;
+    _closeCm();
+    _renderSprichResultCard(r, val);
+  }
+  if (_cok) _cok.addEventListener('click', _submitCertName);
+  if (_ci) _ci.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); _submitCertName(); } });
+
+  window.shareSprichResultCard = function (res) {
+    _pendingCertRes = res;
+    if (_ce) _ce.classList.add('hidden');
+    if (_ci) {
+      _ci.classList.remove('border-rose-500');
+      var prev = '';
+      try { prev = localStorage.getItem('sprichde_cert_name') || ''; } catch (e) {}
+      _ci.value = prev;
+    }
+    if (_cm) _cm.classList.remove('hidden');
+    setTimeout(function () { if (_ci) _ci.focus(); }, 60);
+  };
+
+  function _renderSprichResultCard(res, name) {
+    try {
+
+      var c = document.createElement('canvas');
+      c.width = 1080; c.height = 1080;
+      var ctx = c.getContext('2d');
+
+      // Background gradient
+      var g = ctx.createLinearGradient(0, 0, 1080, 1080);
+      g.addColorStop(0, '#0f172a');
+      g.addColorStop(1, '#1e293b');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1080, 1080);
+
+      // Gold double border
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(48, 48, 984, 984);
+      ctx.strokeStyle = 'rgba(251,191,36,0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(68, 68, 944, 944);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 46px system-ui, -apple-system, sans-serif';
+      ctx.fillText('SprichDE — بطاقة نتيجة', 540, 170);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+      ctx.fillText('تقرير تدريب داخل التطبيق (غير رسمي)', 540, 224);
+
+      // Divider
+      ctx.strokeStyle = 'rgba(217,119,6,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(260, 265); ctx.lineTo(820, 265); ctx.stroke();
+
+      // Student name
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '28px system-ui, -apple-system, sans-serif';
+      ctx.fillText('الاسم', 540, 340);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 54px system-ui, -apple-system, sans-serif';
+      ctx.fillText(name, 540, 412);
+
+      // Level pill
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(410, 458, 260, 74, 37);
+      else ctx.rect(410, 458, 260, 74);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 40px system-ui, -apple-system, sans-serif';
+      ctx.fillText('المستوى ' + res.lvl, 540, 509);
+
+      // Score
+      ctx.fillStyle = res.total >= 60 ? '#34d399' : '#fbbf24';
+      ctx.font = 'bold 124px system-ui, -apple-system, sans-serif';
+      ctx.fillText(res.total + ' / 100', 540, 675);
+
+      ctx.fillStyle = res.total >= 60 ? '#a7f3d0' : '#fde68a';
+      ctx.font = 'bold 38px system-ui, -apple-system, sans-serif';
+      ctx.fillText(res.total >= 60 ? '🎉 اجتياز ممتاز' : '💪 استمر في التدريب', 540, 735);
+
+      // Breakdown
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(140, 780, 800, 96, 20);
+      else ctx.rect(140, 780, 800, 96);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText('قراءة ' + res.L + '/35   •   استماع ' + res.H + '/35   •   كتابة ' + res.W + '/30', 540, 839);
+
+      // Date & Footer
+      var dt = new Date().toLocaleDateString('ar-EG');
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '26px system-ui, -apple-system, sans-serif';
+      ctx.fillText(dt, 540, 932);
+      ctx.fillStyle = '#d97706';
+      ctx.font = 'bold 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText('MOHAMED HASSAN  •  © 2027', 540, 980);
+
+      c.toBlob(function (blob) {
+        if (!blob) return;
+        var fname = 'SprichDE-' + res.lvl + '-' + res.total + '.png';
+        var file = new File([blob], fname, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'نتيجتي في SprichDE' }).catch(function () {});
+        } else {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = fname;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (typeof showToast === 'function') showToast('✓ تم تحميل بطاقة النتيجة');
+        }
+      }, 'image/png');
+    } catch (e) {
+      if (typeof showToast === 'function') showToast('تعذّر إنشاء صورة النتيجة حالياً');
+    }
+  }
+})();
+</script>
+<script>
+(function () {
+  var UNIT2 = [
+    { num: '2.1', lvl: 'B2', title: 'العمل والعقود والتفاوض على الراتب', sub: 'Gehaltsverhandlung & Vertrag', emoji: '💶', missionId: 'salary_contract' },
+    { num: '2.2', lvl: 'C1', title: 'عرض مشروع وحل استراتيجي', sub: 'Projektpräsentation im Team', emoji: '📊', missionId: 'project_pitch' },
+    { num: '2.3', lvl: 'C2', title: 'المناظرة والقيادة التنفيذية', sub: 'Strategische Debatte & Führung', emoji: '🏆', missionId: 'executive_debate' }
+  ];
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function loadDailyTasks() {
+    try {
+      var raw = JSON.parse(localStorage.getItem('sprichde_daily_tasks') || 'null');
+      if (raw && raw.date === todayKey()) return raw;
+    } catch (e) {}
+    return { date: todayKey(), vocab: false, lesson: false, mins: false, celebrated: false };
+  }
+  function saveDailyTasks(obj) {
+    try { localStorage.setItem('sprichde_daily_tasks', JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function renderUnit2() {
+    var paid = typeof window.isSprichPaidActive === 'function' && window.isSprichPaidActive();
+    var badge = document.getElementById('unit2StatusBadge');
+    var list = document.getElementById('unit2LessonsList');
+    if (badge) {
+      badge.textContent = paid ? '✓ مفتوحة' : '🔒 للمشتركين';
+      badge.className = paid
+        ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+        : 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+    }
+    if (!list) return;
+    list.innerHTML = UNIT2.map(function (u) {
+      return '<button type="button" data-u2-lvl="' + u.lvl + '" data-u2-mid="' + u.missionId + '" ' +
+        'class="w-full text-right rounded-2xl border ' + (paid ? 'bg-slate-50 hover:bg-indigo-50 border-slate-200' : 'bg-slate-100/80 border-slate-200') + ' p-3 flex items-center justify-between gap-2 transition active:scale-[0.99]">' +
+        '<div class="flex items-center gap-2.5 min-w-0">' +
+          '<span class="w-8 h-8 rounded-full bg-slate-900 text-amber-400 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + u.num + '</span>' +
+          '<div class="min-w-0">' +
+            '<p class="text-xs font-extrabold text-slate-900 truncate">' + u.emoji + ' ' + u.title + '</p>' +
+            '<p class="text-[10px] font-bold text-slate-500 ltr truncate">' + u.lvl + ' • ' + u.sub + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + (paid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800') + '">' + (paid ? 'ابدأ ←' : '🔒') + '</span>' +
+      '</button>';
+    }).join('');
+    list.querySelectorAll('[data-u2-lvl]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var lvl = btn.getAttribute('data-u2-lvl');
+        var mid = btn.getAttribute('data-u2-mid');
+        if (typeof window.isSprichPaidActive === 'function' && !window.isSprichPaidActive()) {
+          if (typeof window.openProLevelsModal === 'function') window.openProLevelsModal(lvl);
+          return;
+        }
+        var mm = document.getElementById('missionsModal');
+        if (mm && typeof openMission === 'function') {
+          mm.classList.remove('hidden');
+          openMission(mid);
+        }
+      });
+    });
+  }
+
+  function renderDailyEnhancements() {
+    var tasks = loadDailyTasks();
+    var streak = (typeof state !== 'undefined' && state.streakDays) ? state.streakDays : 1;
+    var pill = document.getElementById('dailyStreakPill');
+    if (pill) pill.textContent = '🔥 ' + streak + (streak === 1 ? ' يوم' : ' أيام');
+
+    if (typeof state !== 'undefined') {
+      var goalMins = state.dailyGoalMins || 10;
+      var doneMins = Math.floor((state.todaySeconds || 0) / 60);
+      if (doneMins >= goalMins && !tasks.mins) {
+        tasks.mins = true;
+        saveDailyTasks(tasks);
+      }
+      if ((state.cardReviews || 0) >= 5 && !tasks.vocab) {
+        tasks.vocab = true;
+        saveDailyTasks(tasks);
+      }
+      if (((state.completedStories || []).length > 0 || (state.completedScenarios || []).length > 0) && !tasks.lesson) {
+        tasks.lesson = true;
+        saveDailyTasks(tasks);
+      }
+      if (tasks.mins && !tasks.celebrated) {
+        tasks.celebrated = true;
+        saveDailyTasks(tasks);
+        if (typeof showToast === 'function') {
+          showToast('🎉 مبروك! حقّقت هدفك اليومي (' + goalMins + ' دقيقة)');
+        }
+      }
+    }
+
+    var labels = { vocab: '5 كلمات', lesson: 'درس/قصة', mins: 'هدف الدقائق' };
+    document.querySelectorAll('.daily-task-chip').forEach(function (ch) {
+      var k = ch.getAttribute('data-dtask');
+      var on = !!tasks[k];
+      ch.textContent = (on ? '✅ ' : '☐ ') + labels[k];
+      ch.className = on
+        ? 'daily-task-chip py-1 px-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-[9.5px] font-extrabold text-emerald-700 text-center'
+        : 'daily-task-chip py-1 px-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[9.5px] font-extrabold text-slate-600 text-center';
+    });
+  }
+
+  document.querySelectorAll('.daily-task-chip').forEach(function (ch) {
+    ch.addEventListener('click', function () {
+      var k = ch.getAttribute('data-dtask');
+      var t = loadDailyTasks();
+      t[k] = !t[k];
+      saveDailyTasks(t);
+      renderDailyEnhancements();
+      if (t.vocab && t.lesson && t.mins && typeof showToast === 'function') {
+        showToast('🔥 ممتاز! خلّصت مهام اليوم الـ 3 بالكامل!');
+      }
+    });
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      renderUnit2();
+      renderDailyEnhancements();
+    }
+  });
+  setInterval(renderDailyEnhancements, 20000);
+  renderUnit2();
+  renderDailyEnhancements();
+})();
+</script>
+<script>
+(function () {
+  var MALE_VOICES = [
+    { id: 'Charon', label: 'Charon — هادي ورزين للشرح (موصى به)' },
+    { id: 'Puck',   label: 'Puck — ودود ونشيط يومياً' },
+    { id: 'Fenrir', label: 'Fenrir — دافي وواضح' },
+    { id: 'Orus',   label: 'Orus — حازم وعميق (السابق)' }
+  ];
+  var FEMALE_VOICES = [
+    { id: 'Aoede',  label: 'Aoede — طبيعي وهادئ للشرح (موصى به)' },
+    { id: 'Kore',   label: 'Kore — واضح ورسمي (السابق)' },
+    { id: 'Leda',   label: 'Leda — شبابي وناعم' },
+    { id: 'Zephyr', label: 'Zephyr — مشرق وحيوي' }
+  ];
+
+  window.getActiveAiVoice = function (gender) {
+    var isMale = gender === 'male';
+    try {
+      var k = isMale ? 'sprichde_male_voice' : 'sprichde_female_voice';
+      var saved = localStorage.getItem(k);
+      var list = isMale ? MALE_VOICES : FEMALE_VOICES;
+      if (saved && list.some(function (v) { return v.id === saved; })) return saved;
+    } catch (e) {}
+    return isMale ? 'Charon' : 'Aoede';
+  };
+
+  function syncAiVoicePicker() {
+    var sel = document.getElementById('aiVoiceSelect');
+    var lbl = document.getElementById('aiVoiceSelectLabel');
+    if (!sel) return;
+    var gender = (typeof state !== 'undefined' && state.voiceGender === 'male') ? 'male' : 'female';
+    var list = gender === 'male' ? MALE_VOICES : FEMALE_VOICES;
+    var active = window.getActiveAiVoice(gender);
+    if (lbl) lbl.textContent = gender === 'male' ? 'نبرة صوت الراجل (AI):' : 'نبرة صوت الست (AI):';
+    sel.innerHTML = list.map(function (v) {
+      return '<option value="' + v.id + '"' + (v.id === active ? ' selected' : '') + '>' + v.label + '</option>';
+    }).join('');
+  }
+
+  window.syncAiVoicePicker = syncAiVoicePicker;
+
+  var sel = document.getElementById('aiVoiceSelect');
+  if (sel) {
+    sel.addEventListener('change', function () {
+      var gender = (typeof state !== 'undefined' && state.voiceGender === 'male') ? 'male' : 'female';
+      var k = gender === 'male' ? 'sprichde_male_voice' : 'sprichde_female_voice';
+      try { localStorage.setItem(k, sel.value); } catch (e) {}
+      var hasAi = (typeof state !== 'undefined' && state.useAiVoice && state.apiKey && state.apiKey.trim().length > 10);
+      if (hasAi && typeof isAiTtsQuotaPaused === 'function' && isAiTtsQuotaPaused()) {
+        if (typeof showAiQuotaToast === 'function') showAiQuotaToast(4000);
+        if (typeof speakGerman === 'function') setTimeout(function () { speakGerman('Guten Tag! Ich spreche klares und korrektes Deutsch.'); }, 50);
+        return;
+      }
+      if (typeof showToast === 'function') {
+        showToast(hasAi ? ('🔊 جاري تجربة صوت ' + sel.value + ' (AI)...') : ('✓ تم حفظ ' + sel.value + ' — فعّل «صوت AI احترافي» لسماعه'));
+      }
+      // Instant live preview when AI voice & API key are configured
+      if (hasAi && typeof speakGerman === 'function') {
+        setTimeout(function () { speakGerman('Guten Tag! Ich spreche klares und korrektes Deutsch.'); }, 50);
+      }
+    });
+  }
+
+  // Keep picker synced when user switches male/female cards, quick header button, or persona switcher
+  document.addEventListener('click', function (ev) {
+    if (!ev.target || !ev.target.closest) return;
+    if (ev.target.closest('#selectFemaleVoiceBtn, #selectMaleVoiceBtn, #quickVoiceBtn, #personaToggleBtn, #playerPersonaBtn')) {
+      setTimeout(syncAiVoicePicker, 40);
+    }
+  });
+
+  syncAiVoicePicker();
+})();
+</script>
+
+<div id="aiQuotaToast" dir="rtl" aria-live="polite"
+  style="position:fixed;top:64px;left:50%;transform:translate(-50%,-10px);z-index:99999;max-width:92vw;width:360px;background:#0f172a;border:1.5px solid #f59e0b;border-radius:18px;padding:12px 16px;box-shadow:0 12px 30px rgba(15,23,42,0.32);color:#fff;text-align:center;opacity:0;pointer-events:none;transition:opacity .28s ease,transform .28s ease;">
+  <div style="font-size:13px;font-weight:800;line-height:1.45;color:#fef3c7;">⚠️ خلصت حصة صوت AI المجانية النهارده</div>
+  <div style="font-size:11px;font-weight:600;color:#cbd5e1;margin-top:2px;">تم التحويل تلقائياً لصوت الجهاز — هتتجدد بكرة</div>
+</div>
 </body>
 </html>
