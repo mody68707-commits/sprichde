@@ -1530,13 +1530,25 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <div id="dictListPane" class="flex-1 flex flex-col min-h-0">
           <div class="p-3 border-b border-slate-100 space-y-2 shrink-0">
             <div class="flex items-center gap-1.5">
-              <input id="dictSearchInput" type="text" placeholder="ابحث بالألماني أو العربي (مثال: gehen أو قهوة)"
-                class="flex-1 h-10 px-3 rounded-2xl bg-slate-100 border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs font-bold" />
+              <div class="relative flex-1">
+                <input id="dictSearchInput" type="text" placeholder="ابحث بالألماني أو العربي (مثال: gehen أو يمشي)"
+                  class="w-full h-10 pl-8 pr-3 rounded-2xl bg-slate-100 border border-slate-200 focus:border-indigo-500 focus:outline-none text-xs font-bold" />
+                <button id="dictClearBtn" type="button" aria-label="مسح البحث"
+                  class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-300 text-slate-700 text-[10px] font-extrabold flex items-center justify-center">×</button>
+              </div>
               <button id="dictAiSearchBtn" type="button"
                 style="background:linear-gradient(135deg,#0f766e,#0284c7);color:#ffffff;"
                 class="shrink-0 h-10 px-3 rounded-2xl text-[11px] font-extrabold active:scale-95 transition">
                 بحث
               </button>
+            </div>
+            <!-- Quick Filter Chips -->
+            <div class="flex items-center gap-1 overflow-x-auto pb-0.5" style="scrollbar-width:none;">
+              <button type="button" data-dict-filter="all" class="dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-900 text-white">الكل</button>
+              <button type="button" data-dict-filter="اسم" class="dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">أسماء</button>
+              <button type="button" data-dict-filter="فعل" class="dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">أفعال</button>
+              <button type="button" data-dict-filter="صفة" class="dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">صفات</button>
+              <button type="button" data-dict-filter="saved" class="dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200">★ محفوظة</button>
             </div>
             <p id="dictStatusHint" class="text-[10px] font-bold text-slate-400 text-center">ابحث محلياً فوراً أو أونلاين عبر Gemini لأي كلمة</p>
           </div>
@@ -1545,7 +1557,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
         <!-- View 2: Word Detail Card (LanGeek-style) -->
         <div id="dictDetailPane" class="hidden flex-1 overflow-y-auto p-4 space-y-3">
-          <button id="dictBackBtn" type="button" class="text-[11px] font-extrabold text-indigo-600 hover:underline">→ رجوع للبحث</button>
+          <div class="flex items-center justify-between gap-2">
+            <button id="dictBackBtn" type="button" class="text-[11px] font-extrabold text-indigo-600 hover:underline truncate">→ رجوع للبحث</button>
+            <button id="ddKonjBtn" type="button" class="hidden shrink-0 px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold active:scale-95">🔤 صرّف الفعل</button>
+          </div>
+
+          <!-- Inline Status / Loading / Error Banner (visible inside detail view) -->
+          <div id="ddStatusBanner" class="hidden rounded-xl px-3 py-2 text-[11px] font-bold text-center bg-sky-50 text-sky-800 border border-sky-200"></div>
 
           <div class="text-center space-y-1">
             <div class="flex items-center justify-center gap-2">
@@ -1569,14 +1587,35 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </div>
           </div>
 
-          <!-- Main Card: POS + Arabic Meaning + German Definition -->
+          <!-- Main Card: POS + CEFR Level + Article + Arabic Meaning + German Definition -->
           <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span id="ddPosBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
+              <div class="flex items-center gap-1.5">
+                <span id="ddPosBadge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
+                <span id="ddLevelBadge" class="hidden text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white ltr"></span>
+              </div>
               <span id="ddArtBadge" class="hidden text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ltr"></span>
             </div>
             <p id="ddMeaningAr" class="text-base font-extrabold text-slate-900"></p>
             <p id="ddDefDe" class="text-xs font-semibold text-slate-600 ltr leading-relaxed"></p>
+          </div>
+
+          <!-- Smart Arabic Tip -->
+          <div id="ddTipWrap" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3 space-y-1">
+            <p class="text-[10px] font-extrabold text-amber-800">💡 ملاحظة ذكية:</p>
+            <p id="ddTipText" class="text-xs font-bold text-amber-900 leading-relaxed"></p>
+          </div>
+
+          <!-- Collocations -->
+          <div id="ddCollWrap" class="hidden space-y-1.5">
+            <p class="text-[10px] font-extrabold text-slate-500">تركيبات شائعة (Collocations):</p>
+            <div id="ddCollList" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Word Family -->
+          <div id="ddFamWrap" class="hidden space-y-1.5">
+            <p class="text-[10px] font-extrabold text-slate-500">عائلة الكلمة (اضغط للبحث):</p>
+            <div id="ddFamList" class="flex flex-wrap gap-1.5 ltr"></div>
           </div>
 
           <!-- Antonyms & Synonyms -->
@@ -1585,7 +1624,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <div id="ddAntList" class="flex flex-wrap gap-1.5 ltr"></div>
           </div>
           <div id="ddSynWrap" class="hidden space-y-1.5">
-            <p class="text-[10px] font-extrabold text-slate-500">المرادفات:</p>
+            <p class="text-[10px] font-extrabold text-slate-500">المرادفات (اضغط للبحث):</p>
             <div id="ddSynList" class="flex flex-wrap gap-1.5 ltr"></div>
           </div>
 
@@ -5543,28 +5582,153 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
 
     // =========================================================================
-    // SMART ONLINE/OFFLINE DICTIONARY (LanGeek-style, Direct Gemini API)
+    // SMART ONLINE/OFFLINE DICTIONARY (Upgraded: 500-word cache, CEFR, Collocations,
+    // Word Family, Smart Normalization, History Stack, Konjugator & X-Ray Links)
     // =========================================================================
+    const MAX_DICT_CACHE = 500;
     const DICT_SEED = [
-      { word: 'gehen', pos: 'فعل', art: '', plural: '', emoji: '🚶', ipa: '/ˈɡeːən/', pron: 'جيهِن', ar: 'يمشي، يسير على الأقدام، يذهب', defDe: 'sich zu Fuß von einem Ort zu einem anderen bewegen', ant: ['bleiben', 'kommen', 'stehen'], syn: ['laufen', 'spazieren'], ex: [{ de: 'Ich gehe jeden Morgen zur Arbeit.', ar: 'أذهب إلى العمل كل صباح.' }, { de: 'Wir gehen heute in den Park.', ar: 'سنذهب اليوم إلى الحديقة.' }] },
-      { word: 'geheim', pos: 'صفة', art: '', plural: '', emoji: '🔒', ipa: '/ɡəˈhaɪ̯m/', pron: 'جيهايم', ar: 'سري، سري للغاية', defDe: 'so, dass andere es nicht wissen sollen', ant: ['öffentlich', 'bekannt'], syn: ['vertraulich', 'privat'], ex: [{ de: 'Das ist eine geheime Information.', ar: 'هذه معلومة سرية.' }] },
-      { word: 'heizen', pos: 'فعل', art: '', plural: '', emoji: '🔥', ipa: '/ˈhaɪ̯tsn̩/', pron: 'هايتسِن', ar: 'يدفّئ، يسخّن', defDe: 'einen Raum oder etwas warm machen', ant: ['kühlen'], syn: ['erwärmen', 'wärmen'], ex: [{ de: 'Im Winter heizen wir die Wohnung.', ar: 'في الشتاء ندفّئ الشقة.' }] },
-      { word: 'heilen', pos: 'فعل', art: '', plural: '', emoji: '🩹', ipa: '/ˈhaɪ̯lən/', pron: 'هايلِن', ar: 'يشفى، يتعافى، يعالج', defDe: 'wieder gesund werden oder gesund machen', ant: ['erkranken'], syn: ['genesen', 'kurieren'], ex: [{ de: 'Die Wunde heilt schnell.', ar: 'الجرح يلتئم بسرعة.' }] },
-      { word: 'heißen', pos: 'فعل', art: '', plural: '', emoji: '🏷️', ipa: '/ˈhaɪ̯sn̩/', pron: 'هايسِن', ar: 'يُسمّى، يُدعى', defDe: 'einen bestimmten Namen tragen', ant: [], syn: ['nennen'], ex: [{ de: 'Ich heiße Ahmed.', ar: 'اسمي أحمد.' }, { de: 'Wie heißt dieses Wort auf Deutsch?', ar: 'ما معنى هذه الكلمة بالألمانية؟' }] },
-      { word: 'Geheimnis', pos: 'اسم', art: 'das', plural: 'die Geheimnisse', emoji: '🤫', ipa: '/ɡəˈhaɪ̯mnɪs/', pron: 'جيهايمـنيس', ar: 'سر، غموض', defDe: 'etwas, das niemand anderes wissen darf', ant: ['Wahrheit'], syn: ['Rätsel'], ex: [{ de: 'Kannst du ein Geheimnis bewahren?', ar: 'هل يمكنك حفظ سر؟' }] },
-      { word: 'heiraten', pos: 'فعل', art: '', plural: '', emoji: '💍', ipa: '/ˈhaɪ̯ʁaːtn̩/', pron: 'هايراتِن', ar: 'يتزوج', defDe: 'die Ehe mit jemandem eingehen', ant: ['scheiden'], syn: ['vermählen'], ex: [{ de: 'Mein Bruder heiratet im Sommer.', ar: 'أخي سيتزوج في الصيف.' }] },
-      { word: 'Kaffee', pos: 'اسم', art: 'der', plural: 'die Kaffees', emoji: '☕', ipa: '/ˈkafe/', pron: 'كافيه', ar: 'القهوة', defDe: 'ein heißes, dunkles Getränk aus Kaffeebohnen', ant: [], syn: ['Espresso'], ex: [{ de: 'Ich trinke morgens einen Kaffee.', ar: 'أشرب قهوة في الصباح.' }] },
-      { word: 'Wasser', pos: 'اسم', art: 'das', plural: '—', emoji: '💧', ipa: '/ˈvasɐ/', pron: 'فاسَر', ar: 'الماء', defDe: 'klare Flüssigkeit ohne Farbe und Geschmack', ant: [], syn: [], ex: [{ de: 'Ein Glas Wasser, bitte.', ar: 'كوب ماء من فضلك.' }] },
-      { word: 'Arbeit', pos: 'اسم', art: 'die', plural: 'die Arbeiten', emoji: '💼', ipa: '/ˈaʁbaɪ̯t/', pron: 'أربايت', ar: 'العمل، الوظيفة', defDe: 'Tätigkeit, mit der man Geld verdient', ant: ['Pause', 'Urlaub', 'Freizeit'], syn: ['Beruf', 'Job'], ex: [{ de: 'Ich lerne Deutsch für die Arbeit.', ar: 'أتعلم الألمانية من أجل العمل.' }] },
-      { word: 'Wohnung', pos: 'اسم', art: 'die', plural: 'die Wohnungen', emoji: '🏠', ipa: '/ˈvoːnʊŋ/', pron: 'فونونج', ar: 'الشقة', defDe: 'mehrere Räume in einem Haus, in denen man wohnt', ant: [], syn: ['Apartment'], ex: [{ de: 'Die Wohnung ist hell und ruhig.', ar: 'الشقة مضيئة وهادئة.' }] },
-      { word: 'Termin', pos: 'اسم', art: 'der', plural: 'die Termine', emoji: '📅', ipa: '/tɛʁˈmiːn/', pron: 'تيرمين', ar: 'الموعد', defDe: 'festgelegte Zeit für ein Treffen oder einen Besuch', ant: [], syn: ['Verabredung'], ex: [{ de: 'Ich möchte einen Termin vereinbaren.', ar: 'أود حجز موعد.' }] },
-      { word: 'sprechen', pos: 'فعل', art: '', plural: '', emoji: '🗣️', ipa: '/ˈʃpʁɛçn̩/', pron: 'شبريشِن', ar: 'يتحدث، يتكلم', defDe: 'Wörter sagen und sich unterhalten', ant: ['schweigen'], syn: ['reden', 'erzählen'], ex: [{ de: 'Ich spreche ein bisschen Deutsch.', ar: 'أتكلم قليلاً من الألمانية.' }] },
-      { word: 'lernen', pos: 'فعل', art: '', plural: '', emoji: '📚', ipa: '/ˈlɛʁnən/', pron: 'ليرنِن', ar: 'يتعلم، يذاكر', defDe: 'neues Wissen oder neue Fähigkeiten erwerben', ant: ['vergessen'], syn: ['studieren', 'üben'], ex: [{ de: 'Ich lerne jeden Tag Deutsch.', ar: 'أتعلم الألمانية كل يوم.' }] },
-      { word: 'freundlich', pos: 'صفة', art: '', plural: '', emoji: '😊', ipa: '/ˈfʁɔɪ̯ntlɪç/', pron: 'فروينتليش', ar: 'لطيف، ودود', defDe: 'nett und höflich zu anderen Menschen', ant: ['unfreundlich', 'böse'], syn: ['nett', 'lieb'], ex: [{ de: 'Die Nachbarn sind sehr freundlich.', ar: 'الجيران لطفاء جداً.' }] }
+      { word: 'gehen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🚶', ipa: '/ˈɡeːən/', pron: 'جيهِن', ar: 'يمشي، يسير على الأقدام، يذهب', defDe: 'sich zu Fuß von einem Ort zu einem anderen bewegen', tipAr: 'في الماضي بياخد الفعل المساعد sein: ich bin gegangen.', coll: [{ de: 'nach Hause gehen', ar: 'يروح البيت' }, { de: 'spazieren gehen', ar: 'يخرج يتمشى' }], family: ['Gang', 'Eingang', 'Ausgang'], ant: ['bleiben', 'kommen', 'stehen'], syn: ['laufen', 'spazieren'], ex: [{ de: 'Ich gehe jeden Morgen zur Arbeit.', ar: 'أذهب إلى العمل كل صباح.' }, { de: 'Wir gehen heute in den Park.', ar: 'سنذهب اليوم إلى الحديقة.' }] },
+      { word: 'geheim', pos: 'صفة', level: 'B1', art: '', plural: '', emoji: '🔒', ipa: '/ɡəˈhaɪ̯m/', pron: 'جيهايم', ar: 'سري، سري للغاية', defDe: 'so, dass andere es nicht wissen sollen', tipAr: 'بتيجي قبل الاسم زي eine geheime Information أو بعد sein.', coll: [{ de: 'etwas geheim halten', ar: 'يُبقي شيئاً سراً' }], family: ['Geheimnis', 'Geheimzahl'], ant: ['öffentlich', 'bekannt'], syn: ['vertraulich', 'privat'], ex: [{ de: 'Das ist eine geheime Information.', ar: 'هذه معلومة سرية.' }] },
+      { word: 'heizen', pos: 'فعل', level: 'A2', art: '', plural: '', emoji: '🔥', ipa: '/ˈhaɪ̯tsn̩/', pron: 'هايتسِن', ar: 'يدفّئ، يسخّن', defDe: 'einen Raum oder etwas warm machen', tipAr: 'فعل منتظم وفي الماضي بياخد haben: wir haben geheizt.', coll: [{ de: 'die Wohnung heizen', ar: 'يدفّئ الشقة' }], family: ['Heizung', 'Heizkörper'], ant: ['kühlen'], syn: ['erwärmen', 'wärmen'], ex: [{ de: 'Im Winter heizen wir die Wohnung.', ar: 'في الشتاء ندفّئ الشقة.' }] },
+      { word: 'heilen', pos: 'فعل', level: 'B1', art: '', plural: '', emoji: '🩹', ipa: '/ˈhaɪ̯lən/', pron: 'هايلِن', ar: 'يشفى، يتعافى، يعالج', defDe: 'wieder gesund werden oder gesund machen', tipAr: 'لو بمعنى "يلتئم" بياخد sein، ولو "يعالج شخصاً" بياخد haben.', coll: [{ de: 'eine Wunde heilen', ar: 'يعالج جرحاً' }], family: ['Heilung', 'Heilmittel'], ant: ['erkranken'], syn: ['genesen', 'kurieren'], ex: [{ de: 'Die Wunde heilt schnell.', ar: 'الجرح يلتئم بسرعة.' }] },
+      { word: 'heißen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🏷️', ipa: '/ˈhaɪ̯sn̩/', pron: 'هايسِن', ar: 'يُسمّى، يُدعى', defDe: 'einen bestimmten Namen tragen', tipAr: 'لاحظ حرف ß في المصدر، ومع du بيتصرف du heißt.', coll: [{ de: 'Wie heißt du?', ar: 'اسمك إيه؟' }, { de: 'Was heißt das?', ar: 'معنى ده إيه؟' }], family: ['Name'], ant: [], syn: ['nennen'], ex: [{ de: 'Ich heiße Ahmed.', ar: 'اسمي أحمد.' }, { de: 'Wie heißt dieses Wort auf Deutsch?', ar: 'ما معنى هذه الكلمة بالألمانية؟' }] },
+      { word: 'Geheimnis', pos: 'اسم', level: 'B1', art: 'das', plural: 'die Geheimnisse', emoji: '🤫', ipa: '/ɡəˈhaɪ̯mnɪs/', pron: 'جيهايمـنيس', ar: 'سر، غموض', defDe: 'etwas, das niemand anderes wissen darf', tipAr: 'كل الأسماء المنتهية بـ -nis في الغالب جمعها -nisse.', coll: [{ de: 'ein Geheimnis bewahren', ar: 'يحفظ سراً' }], family: ['geheim', 'verheimlichen'], ant: ['Wahrheit'], syn: ['Rätsel'], ex: [{ de: 'Kannst du ein Geheimnis bewahren?', ar: 'هل يمكنك حفظ سر؟' }] },
+      { word: 'heiraten', pos: 'فعل', level: 'A2', art: '', plural: '', emoji: '💍', ipa: '/ˈhaɪ̯ʁaːtn̩/', pron: 'هايراتِن', ar: 'يتزوج', defDe: 'die Ehe mit jemandem eingehen', tipAr: 'بياخد Akkusativ مباشرة من غير حرف جر: jemanden heiraten.', coll: [{ de: 'aus Liebe heiraten', ar: 'يتزوج عن حب' }], family: ['Heirat', 'verheiratet'], ant: ['scheiden'], syn: ['vermählen'], ex: [{ de: 'Mein Bruder heiratet im Sommer.', ar: 'أخي سيتزوج في الصيف.' }] },
+      { word: 'Kaffee', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Kaffees', emoji: '☕', ipa: '/ˈkafe/', pron: 'كافيه', ar: 'القهوة', defDe: 'ein heißes, dunkles Getränk aus Kaffeebohnen', tipAr: 'مذكر (der Kaffee)، وفي المفعول به: einen Kaffee, bitte.', coll: [{ de: 'Kaffee kochen', ar: 'يجهز قهوة' }, { de: 'Kaffee trinken', ar: 'يشرب قهوة' }], family: ['Café', 'Kaffeemaschine'], ant: [], syn: ['Espresso'], ex: [{ de: 'Ich trinke morgens einen Kaffee.', ar: 'أشرب قهوة في الصباح.' }] },
+      { word: 'Wasser', pos: 'اسم', level: 'A1', art: 'das', plural: '—', emoji: '💧', ipa: '/ˈvasɐ/', pron: 'فاسَر', ar: 'الماء', defDe: 'klare Flüssigkeit ohne Farbe und Geschmack', tipAr: 'في المطعم بتقول mit Kohlensäure (غازية) أو ohne / still (عادية).', coll: [{ de: 'ein Glas Wasser', ar: 'كوب ماء' }], family: ['Gewässer', 'wässrig'], ant: [], syn: [], ex: [{ de: 'Ein Glas Wasser, bitte.', ar: 'كوب ماء من فضلك.' }] },
+      { word: 'Arbeit', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Arbeiten', emoji: '💼', ipa: '/ˈaʁbaɪ̯t/', pron: 'أربايت', ar: 'العمل، الوظيفة', defDe: 'Tätigkeit, mit der man Geld verdient', tipAr: 'للذهاب للعمل بتقول zur Arbeit gehen.', coll: [{ de: 'Arbeit finden', ar: 'يلاقي شغل' }, { de: 'zur Arbeit gehen', ar: 'يروح الشغل' }], family: ['arbeiten', 'Arbeiter', 'Arbeitsplatz'], ant: ['Pause', 'Urlaub', 'Freizeit'], syn: ['Beruf', 'Job'], ex: [{ de: 'Ich lerne Deutsch für die Arbeit.', ar: 'أتعلم الألمانية من أجل العمل.' }] },
+      { word: 'Wohnung', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Wohnungen', emoji: '🏠', ipa: '/ˈvoːnʊŋ/', pron: 'فونونج', ar: 'الشقة', defDe: 'mehrere Räume in einem Haus, in denen man wohnt', tipAr: 'أي اسم ينتهي بـ -ung أداته دايماً die وجمعه -ungen.', coll: [{ de: 'eine Wohnung mieten', ar: 'يستأجر شقة' }], family: ['wohnen', 'Wohnzimmer', 'Einwohner'], ant: [], syn: ['Apartment'], ex: [{ de: 'Die Wohnung ist hell und ruhig.', ar: 'الشقة مضيئة وهادئة.' }] },
+      { word: 'Termin', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Termine', emoji: '📅', ipa: '/tɛʁˈmiːn/', pron: 'تيرمين', ar: 'الموعد', defDe: 'festgelegte Zeit für ein Treffen oder einen Besuch', tipAr: 'كلمة مهمة جداً في ألمانيا؛ كل حاجة تقريباً لازمها Termin.', coll: [{ de: 'einen Termin vereinbaren', ar: 'يحجز موعداً' }, { de: 'einen Termin absagen', ar: 'يلغي موعداً' }], family: ['terminieren'], ant: [], syn: ['Verabredung'], ex: [{ de: 'Ich möchte einen Termin vereinbaren.', ar: 'أود حجز موعد.' }] },
+      { word: 'sprechen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🗣️', ipa: '/ˈʃpʁɛçn̩/', pron: 'شبريشِن', ar: 'يتحدث، يتكلم', defDe: 'Wörter sagen und sich unterhalten', tipAr: 'فعل قوي بيتغير حرف e إلى i مع du/er: du sprichst، والماضي gesprochen.', coll: [{ de: 'Deutsch sprechen', ar: 'يتكلم ألماني' }, { de: 'mit jemandem sprechen', ar: 'يتكلم مع شخص' }], family: ['Sprache', 'Gespräch', 'Sprecher'], ant: ['schweigen'], syn: ['reden', 'erzählen'], ex: [{ de: 'Ich spreche ein bisschen Deutsch.', ar: 'أتكلم قليلاً من الألمانية.' }] },
+      { word: 'lernen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '📚', ipa: '/ˈlɛʁnən/', pron: 'ليرنِن', ar: 'يتعلم، يذاكر', defDe: 'neues Wissen oder neue Fähigkeiten erwerben', tipAr: 'ما تلخبطش بين lernen (يتعلم بنفسه) و lehren (يُعلّم غيره).', coll: [{ de: 'Deutsch lernen', ar: 'يتعلم ألماني' }, { de: 'auswendig lernen', ar: 'يحفظ عن ظهر قلب' }], family: ['Lehrer', 'Schüler', 'Lerngruppe'], ant: ['vergessen'], syn: ['studieren', 'üben'], ex: [{ de: 'Ich lerne jeden Tag Deutsch.', ar: 'أتعلم الألمانية كل يوم.' }] },
+      { word: 'freundlich', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '😊', ipa: '/ˈfʁɔɪ̯ntlɪç/', pron: 'فروينتليش', ar: 'لطيف، ودود', defDe: 'nett und höflich zu anderen Menschen', tipAr: 'عكسها بإضافة un- في الأول: unfreundlich.', coll: [{ de: 'freundlich lächeln', ar: 'يبتسم بلطف' }], family: ['Freund', 'Freundlichkeit', 'Freundschaft'], ant: ['unfreundlich', 'böse'], syn: ['nett', 'lieb'], ex: [{ de: 'Die Nachbarn sind sehr freundlich.', ar: 'الجيران لطفاء جداً.' }] },
+      { word: 'sein', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '✨', ipa: '/zaɪ̯n/', pron: 'زاين', ar: 'يكون', defDe: 'existieren oder eine Eigenschaft haben', tipAr: 'أهم فعل في الألماني: ich bin, du bist, er ist.', coll: [], family: [], ant: ['fehlen'], syn: ['existieren'], ex: [{ de: 'Ich bin müde.', ar: 'أنا تعبان.' }] },
+      { word: 'haben', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🤲', ipa: '/ˈhaːbn̩/', pron: 'هابِن', ar: 'يملك، لديه', defDe: 'etwas besitzen', tipAr: 'مع du/er: du hast, er hat. وبياخد Akkusativ.', coll: [], family: [], ant: ['verlieren'], syn: ['besitzen'], ex: [{ de: 'Ich habe Zeit.', ar: 'عندي وقت.' }] },
+      { word: 'werden', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🔄', ipa: '/ˈveːɐ̯dn̩/', pron: 'فيردِن', ar: 'يصبح، سوف', defDe: 'sich entwickeln; Hilfsverb für Futur', tipAr: 'مع du/er: du wirst, er wird.', coll: [], family: [], ant: [], syn: ['entstehen'], ex: [{ de: 'Es wird kalt.', ar: 'الجو بيبقى برد.' }] },
+      { word: 'können', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '💪', ipa: '/ˈkœnən/', pron: 'كونِن', ar: 'يستطيع، يمكن', defDe: 'die Fähigkeit oder Möglichkeit haben', tipAr: 'فعل ناقص (Modalverb): الفعل التاني بيروح آخر الجملة في المصدر.', coll: [], family: [], ant: [], syn: ['schaffen'], ex: [{ de: 'Kannst du mir helfen?', ar: 'ممكن تساعدني؟' }] },
+      { word: 'müssen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '⚠️', ipa: '/ˈmʏsn̩/', pron: 'موسِن', ar: 'يجب، لازم', defDe: 'etwas zwingend tun', tipAr: 'النفي nicht müssen معناه «مش مضطر» مش «ممنوع».', coll: [], family: [], ant: [], syn: ['brauchen'], ex: [{ de: 'Ich muss heute arbeiten.', ar: 'لازم أشتغل النهاردة.' }] },
+      { word: 'wollen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🎯', ipa: '/ˈvɔlən/', pron: 'فولِن', ar: 'يريد', defDe: 'die feste Absicht haben', tipAr: 'أقوى من möchten؛ möchten ألطف في الطلبات.', coll: [], family: [], ant: [], syn: ['wünschen'], ex: [{ de: 'Wir wollen nach Berlin fahren.', ar: 'عايزين نسافر برلين.' }] },
+      { word: 'möchten', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🙏', ipa: '/ˈmœçtn̩/', pron: 'موشتِن', ar: 'يودّ، حابب', defDe: 'höflich etwas wünschen', tipAr: 'أفضل صيغة مهذبة في المطاعم والمحلات.', coll: [], family: [], ant: [], syn: ['wünschen'], ex: [{ de: 'Ich möchte einen Tee, bitte.', ar: 'ممكن شاي من فضلك.' }] },
+      { word: 'machen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🛠️', ipa: '/ˈmaxn̩/', pron: 'ماخِن', ar: 'يفعل، يصنع، يعمل', defDe: 'etwas tun oder herstellen', tipAr: 'من أكتر الأفعال استخداماً في اليوم.', coll: [], family: [], ant: [], syn: ['tun'], ex: [{ de: 'Was machst du heute?', ar: 'هتعمل إيه النهاردة؟' }] },
+      { word: 'kommen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🚶‍♂️', ipa: '/ˈkɔmən/', pron: 'كومِن', ar: 'يأتي، يجيء', defDe: 'sich auf einen Ort zubewegen', tipAr: 'في الماضي بياخد sein: ich bin gekommen.', coll: [], family: [], ant: ['gehen'], syn: ['eintreffen'], ex: [{ de: 'Ich komme aus Ägypten.', ar: 'أنا من مصر.' }] },
+      { word: 'fahren', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🚗', ipa: '/ˈfaːʁən/', pron: 'فارِن', ar: 'يسافر/يركب مواصلة، يسوق', defDe: 'sich mit einem Fahrzeug fortbewegen', tipAr: 'مع du/er بيظهر Umlaut: du fährst, er fährt.', coll: [], family: [], ant: ['halten'], syn: ['reisen'], ex: [{ de: 'Der Zug fährt um acht Uhr.', ar: 'القطار يتحرك الساعة ٨.' }] },
+      { word: 'sehen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '👀', ipa: '/ˈzeːən/', pron: 'زيهِن', ar: 'يرى، يشاهد', defDe: 'mit den Augen wahrnehmen', tipAr: 'مع du/er: du siehst, er sieht.', coll: [], family: [], ant: [], syn: ['schauen'], ex: [{ de: 'Ich sehe den Bahnhof.', ar: 'أنا شايف المحطة.' }] },
+      { word: 'hören', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '👂', ipa: '/ˈhøːʁən/', pron: 'هورِن', ar: 'يسمع', defDe: 'mit den Ohren wahrnehmen', tipAr: 'بييجي كتير في تعبير Ich höre Musik.', coll: [], family: [], ant: [], syn: ['lauschen'], ex: [{ de: 'Hörst du die Musik?', ar: 'سامع الموسيقى؟' }] },
+      { word: 'essen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🍽️', ipa: '/ˈɛsn̩/', pron: 'إيسِن', ar: 'يأكل', defDe: 'Nahrung zu sich nehmen', tipAr: 'مع du/er: du isst, er isst. والماضي gegessen.', coll: [], family: [], ant: ['hungern'], syn: ['speisen'], ex: [{ de: 'Was isst du gern?', ar: 'بتحب تاكل إيه؟' }] },
+      { word: 'trinken', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🥤', ipa: '/ˈtʁɪŋkn̩/', pron: 'ترينكِن', ar: 'يشرب', defDe: 'Flüssigkeit zu sich nehmen', tipAr: 'الماضي: ich habe getrunken.', coll: [], family: [], ant: [], syn: ['schlürfen'], ex: [{ de: 'Er trinkt viel Wasser.', ar: 'هو بيشرب مية كتير.' }] },
+      { word: 'schlafen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '😴', ipa: '/ˈʃlaːfn̩/', pron: 'شلافِن', ar: 'ينام', defDe: 'ruhen mit geschlossenen Augen', tipAr: 'مع du/er: du schläfst, er schläft.', coll: [], family: [], ant: ['aufwachen'], syn: ['ruhen'], ex: [{ de: 'Ich schlafe acht Stunden.', ar: 'بنام ٨ ساعات.' }] },
+      { word: 'wohnen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🏡', ipa: '/ˈvoːnən/', pron: 'فونِن', ar: 'يسكن، يعيش', defDe: 'an einem Ort sein Zuhause haben', tipAr: 'ما تلخبطش بين wohnen (يسكن في مكان) و leben (يعيش عموماً).', coll: [], family: [], ant: [], syn: ['leben'], ex: [{ de: 'Wo wohnst du?', ar: 'ساكن فين؟' }] },
+      { word: 'arbeiten', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '💻', ipa: '/ˈaʁbaɪ̯tn̩/', pron: 'أربايتِن', ar: 'يعمل، يشتغل', defDe: 'eine berufliche Tätigkeit ausüben', tipAr: 'بسبب حرف t بنضيف e قبل النهاية: du arbeitest.', coll: [], family: [], ant: ['ruhen'], syn: ['jobben'], ex: [{ de: 'Sie arbeitet im Krankenhaus.', ar: 'هي بتشتغل في المستشفى.' }] },
+      { word: 'kaufen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🛒', ipa: '/ˈkaʊ̯fn̩/', pron: 'كاوفِن', ar: 'يشتري', defDe: 'etwas gegen Geld erwerben', tipAr: 'عكسها verkaufen (يبيع).', coll: [], family: [], ant: ['verkaufen'], syn: ['erwerben'], ex: [{ de: 'Ich kaufe Brot im Supermarkt.', ar: 'بشتري عيش من السوبرماركت.' }] },
+      { word: 'bezahlen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '💳', ipa: '/bəˈtsaːlən/', pron: 'بيتسالِن', ar: 'يدفع', defDe: 'Geld für etwas geben', tipAr: 'في المطعم ممكن تقول: Zahlen, bitte!', coll: [], family: [], ant: [], syn: ['zahlen'], ex: [{ de: 'Kann ich mit Karte bezahlen?', ar: 'ممكن أدفع بالبطاقة؟' }] },
+      { word: 'kosten', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '💶', ipa: '/ˈkɔstn̩/', pron: 'كوستِن', ar: 'يكلّف، سعره', defDe: 'einen bestimmten Preis haben', tipAr: 'للسؤال عن السعر: Was kostet das?', coll: [], family: [], ant: [], syn: ['preis sein'], ex: [{ de: 'Wie viel kostet die Jacke?', ar: 'الجاكيت ده بكام؟' }] },
+      { word: 'brauchen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🆘', ipa: '/ˈbʁaʊ̯xn̩/', pron: 'براوخِن', ar: 'يحتاج', defDe: 'etwas nötig haben', tipAr: 'بياخد Akkusativ: Ich brauche Hilfe.', coll: [], family: [], ant: [], syn: ['benötigen'], ex: [{ de: 'Ich brauche einen Termin.', ar: 'محتاج ميعاد.' }] },
+      { word: 'helfen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🤝', ipa: '/ˈhɛlfn̩/', pron: 'هيلفِن', ar: 'يساعد', defDe: 'jemandem Unterstützung geben', tipAr: 'مهم جداً: بياخد Dativ مش Akkusativ (helfen + mir/dir/ihm).', coll: [], family: [], ant: ['stören'], syn: ['unterstützen'], ex: [{ de: 'Hilfst du mir kurz?', ar: 'تساعدني ثواني؟' }] },
+      { word: 'verstehen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '💡', ipa: '/fɛɐ̯ˈʃteːən/', pron: 'فيرشتيهِن', ar: 'يفهم', defDe: 'den Sinn von etwas erfassen', tipAr: 'في الماضي مفيش ge-: ich habe verstanden.', coll: [], family: [], ant: ['missverstehen'], syn: ['begreifen'], ex: [{ de: 'Ich verstehe nicht ganz.', ar: 'مش فاهم تمام.' }] },
+      { word: 'fragen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '❓', ipa: '/ˈfʁaːɡn̩/', pron: 'فراجِن', ar: 'يسأل', defDe: 'eine Frage stellen', tipAr: 'عكسها antworten (يجيب).', coll: [], family: [], ant: ['antworten'], syn: ['erkundigen'], ex: [{ de: 'Darf ich etwas fragen?', ar: 'ممكن أسأل حاجة؟' }] },
+      { word: 'antworten', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '💬', ipa: '/ˈantvɔʁtn̩/', pron: 'أنتفورتِن', ar: 'يجيب، يرد', defDe: 'auf eine Frage reagieren', tipAr: 'بياخد Dativ مع الشخص: ich antworte dir.', coll: [], family: [], ant: ['fragen'], syn: ['erwidern'], ex: [{ de: 'Bitte antworte mir schnell.', ar: 'من فضلك رد عليا بسرعة.' }] },
+      { word: 'lesen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '📖', ipa: '/ˈleːzn̩/', pron: 'ليزِن', ar: 'يقرأ', defDe: 'geschriebene Texte verstehen', tipAr: 'مع du/er: du liest, er liest.', coll: [], family: [], ant: [], syn: ['studieren'], ex: [{ de: 'Ich lese jeden Abend.', ar: 'بقرأ كل يوم بالليل.' }] },
+      { word: 'schreiben', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '✍️', ipa: '/ˈʃʁaɪ̯bn̩/', pron: 'شرايبِن', ar: 'يكتب', defDe: 'Text auf Papier oder am Bildschirm erzeugen', tipAr: 'الماضي: ich habe geschrieben.', coll: [], family: [], ant: [], syn: ['notieren'], ex: [{ de: 'Schreib mir eine Nachricht.', ar: 'ابعتلي رسالة.' }] },
+      { word: 'suchen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🔎', ipa: '/ˈzuːxn̩/', pron: 'زوخِن', ar: 'يبحث عن، يدور على', defDe: 'sich bemühen, etwas zu finden', tipAr: 'من غير حرف جر مع Akkusativ: Ich suche den Schlüssel.', coll: [], family: [], ant: ['finden'], syn: ['forschen'], ex: [{ de: 'Ich suche meine Brille.', ar: 'بدور على نظارتي.' }] },
+      { word: 'finden', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🎉', ipa: '/ˈfɪndn̩/', pron: 'فيندِن', ar: 'يجد، يرى رأياً', defDe: 'etwas Gesuchtes entdecken; meinen', tipAr: 'الماضي: ich habe gefunden.', coll: [], family: [], ant: ['verlieren'], syn: ['entdecken'], ex: [{ de: 'Ich finde den Film super.', ar: 'شايف الفيلم رائع.' }] },
+      { word: 'nehmen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🫳', ipa: '/ˈneːmən/', pron: 'نيمِن', ar: 'يأخذ، يتناول', defDe: 'etwas greifen oder wählen', tipAr: 'فعل قوي مهم: du nimmst, er nimmt, الماضي genommen.', coll: [], family: [], ant: ['geben'], syn: ['greifen'], ex: [{ de: 'Ich nehme den Bus.', ar: 'هاخد الأتوبيس.' }] },
+      { word: 'geben', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '🎁', ipa: '/ˈɡeːbn̩/', pron: 'جيبِن', ar: 'يعطي، يوجد (es gibt)', defDe: 'etwas jemandem überreichen', tipAr: 'تعبير «يوجد» es gibt بياخد دايماً Akkusativ.', coll: [], family: [], ant: ['nehmen'], syn: ['schenken'], ex: [{ de: 'Es gibt hier ein Café.', ar: 'فيه كافيه هنا.' }] },
+      { word: 'beginnen', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '▶️', ipa: '/bəˈɡɪnən/', pron: 'بيجينِن', ar: 'يبدأ', defDe: 'den Anfang machen', tipAr: 'الماضي: hat begonnen.', coll: [], family: [], ant: ['enden'], syn: ['anfangen'], ex: [{ de: 'Der Kurs beginnt am Montag.', ar: 'الكورس يبدأ الاثنين.' }] },
+      { word: 'warten', pos: 'فعل', level: 'A1', art: '', plural: '', emoji: '⏳', ipa: '/ˈvaʁtn̩/', pron: 'فارتِن', ar: 'ينتظر', defDe: 'bleiben, bis jemand oder etwas kommt', tipAr: 'دايماً مع حرف الجر auf + Akkusativ: warten auf den Bus.', coll: [], family: [], ant: ['gehen'], syn: ['abwarten'], ex: [{ de: 'Ich warte auf dich.', ar: 'مستنيك.' }] },
+      { word: 'vergessen', pos: 'فعل', level: 'A2', art: '', plural: '', emoji: '🤦', ipa: '/fɛɐ̯ˈɡɛsn̩/', pron: 'فيرجيسِن', ar: 'ينسى', defDe: 'etwas nicht mehr im Kopf haben', tipAr: 'مع du/er: du vergisst, الماضي vergessen (من غير ge-).', coll: [], family: [], ant: ['erinnern'], syn: ['verlegen'], ex: [{ de: 'Ich habe mein Passwort vergessen.', ar: 'نسيت الباسورد.' }] },
+      { word: 'erklären', pos: 'فعل', level: 'A2', art: '', plural: '', emoji: '🧑‍🏫', ipa: '/ɛɐ̯ˈklɛːʁən/', pron: 'إيركليرِن', ar: 'يشرح، يوضح', defDe: 'etwas verständlich machen', tipAr: 'بياخد Dativ للشخص + Akkusativ للشيء.', coll: [], family: [], ant: ['verwirren'], syn: ['erläutern'], ex: [{ de: 'Können Sie das erklären?', ar: 'ممكن حضرتك تشرح ده؟' }] },
+      { word: 'Zeit', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Zeiten', emoji: '⏰', ipa: '/tsaɪ̯t/', pron: 'تسايت', ar: 'الوقت، الزمن', defDe: 'Dauer von Minuten, Stunden oder Tagen', tipAr: 'تعبير مهم: Ich habe keine Zeit.', coll: [], family: [], ant: [], syn: ['Dauer'], ex: [{ de: 'Hast du heute Zeit?', ar: 'عندك وقت النهاردة؟' }] },
+      { word: 'Tag', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Tage', emoji: '☀️', ipa: '/taːk/', pron: 'تاج', ar: 'اليوم', defDe: 'Zeitraum von 24 Stunden', tipAr: 'للتحية بالنهار: Guten Tag!', coll: [], family: [], ant: ['Nacht'], syn: ['Datum'], ex: [{ de: 'Schönen Tag noch!', ar: 'يوم سعيد!' }] },
+      { word: 'Nacht', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Nächte', emoji: '🌙', ipa: '/naxt/', pron: 'ناخت', ar: 'الليل', defDe: 'Zeit zwischen Abend und Morgen', tipAr: 'قبل النوم: Gute Nacht!', coll: [], family: [], ant: ['Tag'], syn: ['Abend'], ex: [{ de: 'Gute Nacht und schlaf gut.', ar: 'تصبح على خير ونوم هني.' }] },
+      { word: 'Jahr', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Jahre', emoji: '📆', ipa: '/jaːɐ̯/', pron: 'يار', ar: 'السنة، العام', defDe: 'Zeitraum von zwölf Monaten', tipAr: 'للتهنئة: Frohes neues Jahr!', coll: [], family: [], ant: [], syn: ['Jahrgang'], ex: [{ de: 'Ich wohne seit einem Jahr hier.', ar: 'عايش هنا من سنة.' }] },
+      { word: 'Geld', pos: 'اسم', level: 'A1', art: 'das', plural: '—', emoji: '💰', ipa: '/ɡɛlt/', pron: 'جيلت', ar: 'المال، الفلوس', defDe: 'Mittel zum Bezahlen', tipAr: 'كلمة غير معدودة (مفيش جمع في الاستخدام اليومي).', coll: [], family: [], ant: [], syn: ['Bargeld'], ex: [{ de: 'Hast du genug Geld?', ar: 'معاك فلوس كفاية؟' }] },
+      { word: 'Preis', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Preise', emoji: '🏷️', ipa: '/pʁaɪ̯s/', pron: 'برايس', ar: 'السعر، الجائزة', defDe: 'Geldbetrag, den etwas kostet', tipAr: 'جمعها die Preise.', coll: [], family: [], ant: [], syn: ['Kosten'], ex: [{ de: 'Der Preis ist fair.', ar: 'السعر مناسب.' }] },
+      { word: 'Haus', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Häuser', emoji: '🏠', ipa: '/haʊ̯s/', pron: 'هاوس', ar: 'البيت، المنزل', defDe: 'Gebäude zum Wohnen', tipAr: 'zu Hause = في البيت، nach Hause = إلى البيت.', coll: [], family: [], ant: [], syn: ['Gebäude'], ex: [{ de: 'Ich gehe nach Hause.', ar: 'أنا رايح البيت.' }] },
+      { word: 'Zimmer', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Zimmer', emoji: '🛏️', ipa: '/ˈtsɪmɐ/', pron: 'تسيمَر', ar: 'الغرفة، الأوضة', defDe: 'Raum in einer Wohnung oder im Hotel', tipAr: 'مفردها وجمعها نفس الشكل: das Zimmer / die Zimmer.', coll: [], family: [], ant: [], syn: ['Raum'], ex: [{ de: 'Die Wohnung hat drei Zimmer.', ar: 'الشقة فيها ٣ أوض.' }] },
+      { word: 'Straße', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Straßen', emoji: '🛣️', ipa: '/ˈʃtʁaːsə/', pron: 'شتراسِه', ar: 'الشارع', defDe: 'befestigter Weg für Autos und Menschen', tipAr: 'بتكتب بـ ß أو ss في سويسرا.', coll: [], family: [], ant: [], syn: ['Weg'], ex: [{ de: 'Die Straße ist sehr laut.', ar: 'الشارع زحمة وصوته عالي.' }] },
+      { word: 'Stadt', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Städte', emoji: '🏙️', ipa: '/ʃtat/', pron: 'شتات', ar: 'المدينة', defDe: 'großer Ort mit vielen Menschen', tipAr: 'الجمع فيه Umlaut: die Städte.', coll: [], family: [], ant: ['Dorf'], syn: ['Metropole'], ex: [{ de: 'Berlin ist eine große Stadt.', ar: 'برلين مدينة كبيرة.' }] },
+      { word: 'Bahnhof', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Bahnhöfe', emoji: '🚉', ipa: '/ˈbaːnhoːf/', pron: 'بانهوف', ar: 'محطة القطار', defDe: 'Ort, an dem Züge abfahren und ankommen', tipAr: 'كلمة مركبة من Bahn + Hof والأداة بتاخد آخر كلمة (der Hof).', coll: [], family: [], ant: [], syn: ['Station'], ex: [{ de: 'Wo ist der Bahnhof?', ar: 'فين محطة القطار؟' }] },
+      { word: 'Zug', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Züge', emoji: '🚆', ipa: '/tsuːk/', pron: 'تسوج', ar: 'القطار', defDe: 'Verkehrsmittel auf Schienen', tipAr: 'الجمع: die Züge.', coll: [], family: [], ant: [], syn: ['Bahn'], ex: [{ de: 'Der Zug kommt gleich.', ar: 'القطار جاي حالاً.' }] },
+      { word: 'Bus', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Busse', emoji: '🚌', ipa: '/bʊs/', pron: 'بوس', ar: 'الأتوبيس', defDe: 'großes Fahrzeug für viele Fahrgäste', tipAr: 'في الجمع بندبّل الـ s: die Busse.', coll: [], family: [], ant: [], syn: ['Linienbus'], ex: [{ de: 'Ich fahre mit dem Bus.', ar: 'بركب الأتوبيس.' }] },
+      { word: 'Auto', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Autos', emoji: '🚙', ipa: '/ˈaʊ̯to/', pron: 'أوتو', ar: 'السيارة، العربية', defDe: 'Kraftfahrzeug für den Straßenverkehr', tipAr: 'الجمع بإضافة s فقط: die Autos.', coll: [], family: [], ant: [], syn: ['Wagen'], ex: [{ de: 'Mein Auto ist rot.', ar: 'عربيتي حمراء.' }] },
+      { word: 'Ticket', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Tickets', emoji: '🎫', ipa: '/ˈtɪkət/', pron: 'تيكِت', ar: 'التذكرة', defDe: 'Berechtigung für Fahrt oder Eintritt', tipAr: 'بتستعمل كتير جنب Fahrkarte.', coll: [], family: [], ant: [], syn: ['Fahrkarte'], ex: [{ de: 'Brauche ich ein Ticket?', ar: 'محتاج تذكرة؟' }] },
+      { word: 'Arzt', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Ärzte', emoji: '👨‍⚕️', ipa: '/aːɐ̯tst/', pron: 'آرتست', ar: 'الطبيب، الدكتور', defDe: 'Person, die Kranke behandelt', tipAr: 'المؤنث: die Ärztin. وعند الدكتور: beim Arzt.', coll: [], family: [], ant: [], syn: ['Doktor'], ex: [{ de: 'Ich muss zum Arzt gehen.', ar: 'لازم أروح للدكتور.' }] },
+      { word: 'Apotheke', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Apotheken', emoji: '💊', ipa: '/apoˈteːkə/', pron: 'أبوتيكِه', ar: 'الصيدلية', defDe: 'Geschäft für Medikamente', tipAr: 'كل أسماء تنتهي بـ -e في الغالب مؤنثة die.', coll: [], family: [], ant: [], syn: ['Drogerie'], ex: [{ de: 'Die Apotheke ist gleich um die Ecke.', ar: 'الصيدلية على الناصية.' }] },
+      { word: 'Krankenhaus', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Krankenhäuser', emoji: '🏥', ipa: '/ˈkʁaŋkn̩haʊ̯s/', pron: 'كرانكِنهاوس', ar: 'المستشفى', defDe: 'Gebäude zur Behandlung schwerer Krankheiten', tipAr: 'تأخذ أداة Haus وهي das.', coll: [], family: [], ant: [], syn: ['Klinik'], ex: [{ de: 'Er ist im Krankenhaus.', ar: 'هو في المستشفى.' }] },
+      { word: 'Medikament', pos: 'اسم', level: 'A2', art: 'das', plural: 'die Medikamente', emoji: '🩺', ipa: '/medikaˈmɛnt/', pron: 'ميديكامينت', ar: 'الدواء', defDe: 'Mittel gegen eine Krankheit', tipAr: 'جمعها die Medikamente.', coll: [], family: [], ant: [], syn: ['Arznei'], ex: [{ de: 'Nehmen Sie das Medikament täglich.', ar: 'خد الدواء يومياً.' }] },
+      { word: 'Schule', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Schulen', emoji: '🏫', ipa: '/ˈʃuːlə/', pron: 'شولِه', ar: 'المدرسة', defDe: 'Ort zum Lernen für Kinder und Jugendliche', tipAr: 'zur Schule gehen = يروح المدرسة.', coll: [], family: [], ant: [], syn: ['Bildungshaus'], ex: [{ de: 'Die Schule fängt um 8 an.', ar: 'المدرسة بتبدأ الساعة ٨.' }] },
+      { word: 'Frage', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Fragen', emoji: '❓', ipa: '/ˈfʁaːɡə/', pron: 'فراجِه', ar: 'السؤال', defDe: 'Satz, auf den man eine Antwort erwartet', tipAr: 'مهمة جداً في المحادثة: Ich habe eine Frage.', coll: [], family: [], ant: ['Antwort'], syn: ['Rückfrage'], ex: [{ de: 'Das ist eine gute Frage.', ar: 'ده سؤال حلو.' }] },
+      { word: 'Antwort', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Antworten', emoji: '💡', ipa: '/ˈantvɔʁt/', pron: 'أنتفورت', ar: 'الإجابة، الرد', defDe: 'Reaktion auf eine Frage oder Nachricht', tipAr: 'مؤنثة die Antwort رغم إنها بتخلص بحرف t.', coll: [], family: [], ant: ['Frage'], syn: ['Reaktion'], ex: [{ de: 'Ich warte auf deine Antwort.', ar: 'مستني ردك.' }] },
+      { word: 'Sprache', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Sprachen', emoji: '🌐', ipa: '/ˈʃpʁaːxə/', pron: 'شبراخِه', ar: 'اللغة', defDe: 'System zum Sprechen und Schreiben', tipAr: 'مشتقة من الفعل sprechen.', coll: [], family: [], ant: [], syn: ['Zunge'], ex: [{ de: 'Deutsch ist eine schöne Sprache.', ar: 'الألماني لغة جميلة.' }] },
+      { word: 'Wort', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Wörter', emoji: '🔤', ipa: '/vɔʁt/', pron: 'فورت', ar: 'الكلمة', defDe: 'kleinste selbstständige Einheit der Sprache', tipAr: 'جمع الكلمات المنفردة die Wörter.', coll: [], family: [], ant: [], syn: ['Begriff'], ex: [{ de: 'Wie heißt dieses Wort?', ar: 'إيه معنى الكلمة دي؟' }] },
+      { word: 'Buch', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Bücher', emoji: '📕', ipa: '/buːx/', pron: 'بوخ', ar: 'الكتاب', defDe: 'gebundene bedruckte Seiten', tipAr: 'الجمع فيه Umlaut: die Bücher.', coll: [], family: [], ant: [], syn: ['Lektüre'], ex: [{ de: 'Das Buch ist sehr interessant.', ar: 'الكتاب شيق جداً.' }] },
+      { word: 'Handy', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Handys', emoji: '📱', ipa: '/ˈhɛndi/', pron: 'هيندي', ar: 'الموبايل، الجوال', defDe: 'mobiles Telefon', tipAr: 'الألمان بيقولوا Handy مش Mobile.', coll: [], family: [], ant: [], syn: ['Smartphone'], ex: [{ de: 'Mein Handy hat keinen Akku.', ar: 'موبايلي مافيهوش شحن.' }] },
+      { word: 'Schlüssel', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Schlüssel', emoji: '🔑', ipa: '/ˈʃlʏsl̩/', pron: 'شلوسِل', ar: 'المفتاح', defDe: 'Gegenstand zum Öffnen von Türen', tipAr: 'المفرد والجمع نفس الشكل: der / die Schlüssel.', coll: [], family: [], ant: [], syn: ['Türöffner'], ex: [{ de: 'Wo ist mein Schlüssel?', ar: 'فين مفتاحي؟' }] },
+      { word: 'Tasche', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Taschen', emoji: '👜', ipa: '/ˈtaʃə/', pron: 'تاشِه', ar: 'الشنطة، الحقيبة', defDe: 'Behälter zum Tragen von Dingen', tipAr: 'معناها برضه «جيب» في الهدوم.', coll: [], family: [], ant: [], syn: ['Beutel'], ex: [{ de: 'Meine Tasche ist schwer.', ar: 'شنطتي تقيلة.' }] },
+      { word: 'Kleidung', pos: 'اسم', level: 'A1', art: 'die', plural: '—', emoji: '👕', ipa: '/ˈklaɪ̯dʊŋ/', pron: 'كلايدونج', ar: 'الملابس، الهدوم', defDe: 'alles, was man am Körper trägt', tipAr: 'تنتهي بـ -ung فهي مؤنثة die ومالهاش جمع.', coll: [], family: [], ant: [], syn: ['Kleider'], ex: [{ de: 'Wo finde ich Kleidung?', ar: 'ألاقي هدوم فين؟' }] },
+      { word: 'Brot', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Brote', emoji: '🍞', ipa: '/bʁoːt/', pron: 'بروت', ar: 'الخبز، العيش', defDe: 'gebackenes Nahrungsmittel aus Mehl', tipAr: 'في ألمانيا فيه أنواع عيش كتير جداً!', coll: [], family: [], ant: [], syn: ['Brötchen'], ex: [{ de: 'Wir kaufen frisches Brot.', ar: 'هنشتري عيش طازة.' }] },
+      { word: 'Freund', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Freunde', emoji: '🧑‍🤝‍🧑', ipa: '/fʁɔɪ̯nt/', pron: 'فروينت', ar: 'الصديق', defDe: 'Person, die man gut kennt und mag', tipAr: 'المؤنث: die Freundin.', coll: [], family: [], ant: ['Feind'], syn: ['Kumpel'], ex: [{ de: 'Das ist mein bester Freund.', ar: 'ده أقرب صديق ليا.' }] },
+      { word: 'Familie', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Familien', emoji: '👨‍👩‍👧‍👦', ipa: '/faˈmiːli̯ə/', pron: 'فاميلييه', ar: 'العائلة، الأسرة', defDe: 'Eltern, Kinder und Verwandte', tipAr: 'الجمع: die Familien.', coll: [], family: [], ant: [], syn: ['Haushalt'], ex: [{ de: 'Meine Familie wohnt in Kairo.', ar: 'عيلتي ساكنة في القاهرة.' }] },
+      { word: 'Kind', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Kinder', emoji: '🧒', ipa: '/kɪnt/', pron: 'كينت', ar: 'الطفل', defDe: 'junger Mensch', tipAr: 'جمعها بإضافة -er: die Kinder.', coll: [], family: [], ant: ['Erwachsene'], syn: ['Nachwuchs'], ex: [{ de: 'Die Kinder spielen im Park.', ar: 'الأطفال بيلعبوا في الجنينة.' }] },
+      { word: 'Beruf', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Berufe', emoji: '🧑‍💼', ipa: '/bəˈʁuːf/', pron: 'بيروف', ar: 'المهنة، الوظيفة', defDe: 'Arbeit, die man gelernt hat und ausübt', tipAr: 'للسؤال: Was sind Sie von Beruf?', coll: [], family: [], ant: [], syn: ['Job'], ex: [{ de: 'Mein Beruf macht mir Spaß.', ar: 'مهنتي ممتعة ليا.' }] },
+      { word: 'Firma', pos: 'اسم', level: 'A2', art: 'die', plural: 'die Firmen', emoji: '🏢', ipa: '/ˈfɪʁma/', pron: 'فيرما', ar: 'الشركة', defDe: 'wirtschaftliches Unternehmen', tipAr: 'جمعها مختلف شوية: die Firmen.', coll: [], family: [], ant: [], syn: ['Unternehmen'], ex: [{ de: 'Er arbeitet in einer großen Firma.', ar: 'بيشتغل في شركة كبيرة.' }] },
+      { word: 'Vertrag', pos: 'اسم', level: 'A2', art: 'der', plural: 'die Verträge', emoji: '📄', ipa: '/fɛɐ̯ˈtʁaːk/', pron: 'فيرتراج', ar: 'العقد', defDe: 'schriftliche rechtliche Vereinbarung', tipAr: 'الجمع فيه Umlaut: die Verträge.', coll: [], family: [], ant: [], syn: ['Abkommen'], ex: [{ de: 'Lies den Vertrag genau durch.', ar: 'اقرا العقد كويس.' }] },
+      { word: 'Rechnung', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Rechnungen', emoji: '🧾', ipa: '/ˈʁɛçnʊŋ/', pron: 'ريشنونج', ar: 'الفاتورة', defDe: 'Zettel mit dem zu zahlenden Betrag', tipAr: 'في المطعم: Die Rechnung, bitte!', coll: [], family: [], ant: [], syn: ['Quittung'], ex: [{ de: 'Die Rechnung, bitte!', ar: 'الحساب من فضلك!' }] },
+      { word: 'Hilfe', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Hilfen', emoji: '🆘', ipa: '/ˈhɪlfə/', pron: 'هيلفِه', ar: 'المساعدة', defDe: 'Unterstützung in einer Situation', tipAr: 'للنداء: Hilfe! أو Ich brauche Hilfe.', coll: [], family: [], ant: [], syn: ['Unterstützung'], ex: [{ de: 'Vielen Dank für deine Hilfe!', ar: 'شكراً جداً على مساعدتك!' }] },
+      { word: 'Problem', pos: 'اسم', level: 'A1', art: 'das', plural: 'die Probleme', emoji: '⚠️', ipa: '/pʁoˈbleːm/', pron: 'بروبليم', ar: 'المشكلة', defDe: 'Schwierigkeit, die man lösen muss', tipAr: 'تعبير مشهور: Kein Problem! (مفيش مشكلة).', coll: [], family: [], ant: ['Lösung'], syn: ['Schwierigkeit'], ex: [{ de: 'Kein Problem, ich helfe dir.', ar: 'ولا يهمك، هساعدك.' }] },
+      { word: 'Wetter', pos: 'اسم', level: 'A1', art: 'das', plural: '—', emoji: '🌤️', ipa: '/ˈvɛtɐ/', pron: 'فيتَر', ar: 'الطقس، الجو', defDe: 'Zustand von Sonne, Regen, Wind und Temperatur', tipAr: 'ملهاش جمع.', coll: [], family: [], ant: [], syn: ['Klima'], ex: [{ de: 'Das Wetter ist heute schön.', ar: 'الجو حلو النهاردة.' }] },
+      { word: 'Morgen', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Morgen', emoji: '🌅', ipa: '/ˈmɔʁɡn̩/', pron: 'مورجِن', ar: 'الصباح', defDe: 'erste Tageszeit nach dem Aufwachen', tipAr: 'بحرف كبير اسم (الصباح)، وبحرف صغير morgen معناها «بكرة».', coll: [], family: [], ant: ['Abend'], syn: ['Frühe'], ex: [{ de: 'Guten Morgen!', ar: 'صباح الخير!' }] },
+      { word: 'Abend', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Abende', emoji: '🌆', ipa: '/ˈaːbn̩t/', pron: 'آبِنت', ar: 'المساء', defDe: 'Tageszeit zwischen Nachmittag und Nacht', tipAr: 'Guten Abend! = مساء الخير.', coll: [], family: [], ant: ['Morgen'], syn: ['Nacht'], ex: [{ de: 'Bis heute Abend!', ar: 'أشوفك بالليل!' }] },
+      { word: 'Woche', pos: 'اسم', level: 'A1', art: 'die', plural: 'die Wochen', emoji: '🗓️', ipa: '/ˈvɔxə/', pron: 'فوخِه', ar: 'الأسبوع', defDe: 'Zeitraum von sieben Tagen', tipAr: 'جمعها die Wochen.', coll: [], family: [], ant: [], syn: ['Siebentagewoche'], ex: [{ de: 'Nächste Woche habe ich Urlaub.', ar: 'الأسبوع الجاي عندي إجازة.' }] },
+      { word: 'Monat', pos: 'اسم', level: 'A1', art: 'der', plural: 'die Monate', emoji: '📅', ipa: '/ˈmoːnat/', pron: 'مونات', ar: 'الشهر', defDe: 'ein Zwölftel eines Jahres', tipAr: 'der Monat مذكر دايماً.', coll: [], family: [], ant: [], syn: ['Kalendermonat'], ex: [{ de: 'Der Kurs dauert einen Monat.', ar: 'الكورس مدته شهر.' }] },
+      { word: 'gut', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '👍', ipa: '/ɡuːt/', pron: 'جوت', ar: 'جيد، كويس، حلو', defDe: 'positiv in Qualität oder Gefühl', tipAr: 'أشهر صفة في الألماني. المقارنة: gut – besser – am besten.', coll: [], family: [], ant: ['schlecht'], syn: ['prima'], ex: [{ de: 'Alles ist gut!', ar: 'كله تمام!' }] },
+      { word: 'schlecht', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '👎', ipa: '/ʃlɛçt/', pron: 'شليشت', ar: 'سيئ، وحش', defDe: 'nicht gut in Qualität oder Gefühl', tipAr: 'عكس gut.', coll: [], family: [], ant: ['gut'], syn: ['schlimm'], ex: [{ de: 'Mir geht es heute schlecht.', ar: 'النهاردة حاسس إني مش كويس.' }] },
+      { word: 'groß', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🐘', ipa: '/ɡʁoːs/', pron: 'جروس', ar: 'كبير، طويل', defDe: 'von großer Ausdehnung oder Höhe', tipAr: 'عكسها klein.', coll: [], family: [], ant: ['klein'], syn: ['riesig'], ex: [{ de: 'Die Wohnung ist sehr groß.', ar: 'الشقة كبيرة جداً.' }] },
+      { word: 'klein', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🐭', ipa: '/klaɪ̯n/', pron: 'كلاين', ar: 'صغير', defDe: 'nicht groß', tipAr: 'عكسها groß.', coll: [], family: [], ant: ['groß'], syn: ['winzig'], ex: [{ de: 'Mein Zimmer ist klein aber schön.', ar: 'أوضتي صغيرة بس حلوة.' }] },
+      { word: 'neu', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🆕', ipa: '/nɔɪ̯/', pron: 'نوي', ar: 'جديد', defDe: 'erst vor kurzer Zeit entstanden', tipAr: 'عكسها alt.', coll: [], family: [], ant: ['alt'], syn: ['modern'], ex: [{ de: 'Hast du ein neues Handy?', ar: 'معاك موبايل جديد؟' }] },
+      { word: 'alt', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🕰️', ipa: '/alt/', pron: 'ألت', ar: 'قديم، كبير في السن', defDe: 'schon lange vorhanden oder viele Jahre lebend', tipAr: 'للسؤال عن العمر: Wie alt bist du?', coll: [], family: [], ant: ['neu', 'jung'], syn: ['betagt'], ex: [{ de: 'Wie alt sind Sie?', ar: 'عمر حضرتك كام؟' }] },
+      { word: 'teuer', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '💸', ipa: '/ˈtɔɪ̯ɐ/', pron: 'تويَر', ar: 'غالي', defDe: 'mit hohem Preis', tipAr: 'لما تتصرف بتشيل الـ e التانية: ein teures Auto.', coll: [], family: [], ant: ['billig'], syn: ['kostspielig'], ex: [{ de: 'Das Handy ist zu teuer.', ar: 'الموبايل غالي أوي.' }] },
+      { word: 'billig', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🏷️', ipa: '/ˈbɪlɪç/', pron: 'بيليش', ar: 'رخيص', defDe: 'mit niedrigem Preis', tipAr: 'كلمة günstig ألطف من billig لو تقصد «سعر كويس».', coll: [], family: [], ant: ['teuer'], syn: ['günstig'], ex: [{ de: 'Die Äpfel sind heute billig.', ar: 'التفاح رخيص النهاردة.' }] },
+      { word: 'schön', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '😍', ipa: '/ʃøːn/', pron: 'شون', ar: 'جميل، حلو', defDe: 'angenehm anzusehen oder zu erleben', tipAr: 'مهمة جداً في الرد: Danke schön / Bitte schön.', coll: [], family: [], ant: ['hässlich'], syn: ['hübsch'], ex: [{ de: 'Das ist sehr schön!', ar: 'ده جميل جداً!' }] },
+      { word: 'wichtig', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '❗', ipa: '/ˈvɪçtɪç/', pron: 'فيشتيش', ar: 'مهم', defDe: 'von großer Bedeutung', tipAr: 'عكسها unwichtig.', coll: [], family: [], ant: ['unwichtig'], syn: ['bedeutsam'], ex: [{ de: 'Das ist ein wichtiger Termin.', ar: 'ده ميعاد مهم.' }] },
+      { word: 'einfach', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '👌', ipa: '/ˈaɪ̯nfax/', pron: 'أينفاخ', ar: 'سهل، بسيط', defDe: 'nicht schwer zu verstehen oder zu tun', tipAr: 'معناها كمان «ببساطة» في الكلام اليومي.', coll: [], family: [], ant: ['schwer'], syn: ['leicht'], ex: [{ de: 'Die Aufgabe ist einfach.', ar: 'المهمة سهلة.' }] },
+      { word: 'schwer', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🏋️', ipa: '/ʃveːɐ̯/', pron: 'شفير', ar: 'صعب، تقيل', defDe: 'nicht leicht; mit großem Gewicht', tipAr: 'ليها معنيين: «صعب» و«تقيل».', coll: [], family: [], ant: ['leicht', 'einfach'], syn: ['schwierig'], ex: [{ de: 'Deutsch ist nicht so schwer.', ar: 'الألماني مش صعب للدرجة دي.' }] },
+      { word: 'schnell', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '⚡', ipa: '/ʃnɛl/', pron: 'شنيل', ar: 'سريع، بسرعة', defDe: 'in kurzer Zeit oder mit hohem Tempo', tipAr: 'عكسها langsam.', coll: [], family: [], ant: ['langsam'], syn: ['rasch'], ex: [{ de: 'Bitte sprechen Sie nicht so schnell.', ar: 'من فضلك متتكلمش بسرعة أوي.' }] },
+      { word: 'langsam', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🐢', ipa: '/ˈlaŋzaːm/', pron: 'لانجزام', ar: 'بطيء، بالراحة', defDe: 'mit niedrigem Tempo', tipAr: 'مفيدة جداً لو مش لاحق تفهم الألماني!', coll: [], family: [], ant: ['schnell'], syn: ['gemächlich'], ex: [{ de: 'Können Sie langsamer sprechen?', ar: 'ممكن تتكلم أبطأ؟' }] },
+      { word: 'müde', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🥱', ipa: '/ˈmyːdə/', pron: 'مودِه', ar: 'متعب، نعسان', defDe: 'das Bedürfnis nach Schlaf habend', tipAr: 'بتيجي كتير مع sein: Ich bin müde.', coll: [], family: [], ant: ['wach'], syn: ['erschöpft'], ex: [{ de: 'Ich bin heute sehr müde.', ar: 'أنا تعبان جداً النهاردة.' }] },
+      { word: 'krank', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🤒', ipa: '/kʁaŋk/', pron: 'كرانك', ar: 'مريض، عيان', defDe: 'nicht gesund', tipAr: 'عكسها gesund.', coll: [], family: [], ant: ['gesund'], syn: ['unwohl'], ex: [{ de: 'Er ist leider krank.', ar: 'للأسف هو عيان.' }] },
+      { word: 'gesund', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '💪', ipa: '/ɡəˈzʊnt/', pron: 'جيزونت', ar: 'بصحة جيدة، صحي', defDe: 'körperlich wohlauf', tipAr: 'للشخص اللي بيعطس بتقول: Gesundheit!', coll: [], family: [], ant: ['krank'], syn: ['fit'], ex: [{ de: 'Sport ist sehr gesund.', ar: 'الرياضة صحية جداً.' }] },
+      { word: 'fertig', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '✅', ipa: '/ˈfɛʁtɪç/', pron: 'فيرتيش', ar: 'جاهز، خلّص', defDe: 'beendet oder bereit', tipAr: 'تعبير عملي جداً: Ich bin fertig (أنا خلصت/جاهز).', coll: [], family: [], ant: [], syn: ['bereit'], ex: [{ de: 'Bist du fertig?', ar: 'إنت جاهز؟' }] },
+      { word: 'frei', pos: 'صفة', level: 'A1', art: '', plural: '', emoji: '🟢', ipa: '/fʁaɪ̯/', pron: 'فراي', ar: 'فاضي، متاح، حر', defDe: 'nicht besetzt oder nicht gebunden', tipAr: 'بتسأل بيها على الكرسي: Ist hier noch frei?', coll: [], family: [], ant: ['besetzt'], syn: ['verfügbar'], ex: [{ de: 'Ist dieser Platz frei?', ar: 'المكان ده فاضي؟' }] },
+      { word: 'pünktlich', pos: 'صفة', level: 'A2', art: '', plural: '', emoji: '⏱️', ipa: '/ˈpʏŋktlɪç/', pron: 'بونكتليش', ar: 'دقيق في الموعد، في وقته', defDe: 'genau zur verabredeten Zeit', tipAr: 'من أهم القيم في ألمانيا!', coll: [], family: [], ant: ['unpünktlich'], syn: ['rechtzeitig'], ex: [{ de: 'Bitte sei pünktlich!', ar: 'من فضلك خليك في الميعاد!' }] },
+      { word: 'günstig', pos: 'صفة', level: 'A2', art: '', plural: '', emoji: '💡', ipa: '/ˈɡʏnstɪç/', pron: 'جونستيش', ar: 'سعره مناسب، اقتصادي', defDe: 'preiswert oder vorteilhaft', tipAr: 'أشيك من billig لما توصف عرض أو سعر.', coll: [], family: [], ant: ['teuer'], syn: ['preiswert'], ex: [{ de: 'Die Wohnung ist wirklich günstig.', ar: 'الشقة سعرها مناسب فعلاً.' }] },
+      { word: 'bitte', pos: 'تعبير', level: 'A1', art: '', plural: '', emoji: '🙏', ipa: '/ˈbɪtə/', pron: 'بيتِه', ar: 'من فضلك، عفواً', defDe: 'höfliches Wort bei Bitten oder als Antwort auf Danke', tipAr: 'بتستعمل في الطلب (من فضلك) والرد على الشكر (عفواً).', coll: [], family: [], ant: [], syn: ['gern geschehen'], ex: [{ de: 'Ein Wasser, bitte.', ar: 'مية من فضلك.' }] },
+      { word: 'danke', pos: 'تعبير', level: 'A1', art: '', plural: '', emoji: '💐', ipa: '/ˈdaŋkə/', pron: 'دانكِه', ar: 'شكراً', defDe: 'Ausdruck der Dankbarkeit', tipAr: 'أكتر من Danke: Vielen Dank / Danke schön.', coll: [], family: [], ant: [], syn: ['vielen Dank'], ex: [{ de: 'Danke für deine Zeit!', ar: 'شكراً على وقتك!' }] },
+      { word: 'Entschuldigung', pos: 'تعبير', level: 'A1', art: '', plural: '', emoji: '🙋', ipa: '/ɛntˈʃʊldɪɡʊŋ/', pron: 'إنتشولديجونج', ar: 'عفواً، لو سمحت، آسف', defDe: 'Wort zum Um-Verzeihung-Bitten oder Ansprechen', tipAr: 'لما تبدأ سؤال لحد غريب قول Entschuldigung! الأول.', coll: [], family: [], ant: [], syn: ['Verzeihung'], ex: [{ de: 'Entschuldigung, wo ist das WC?', ar: 'لو سمحت، فين الحمام؟' }] },
+      { word: 'vielleicht', pos: 'تعبير', level: 'A1', art: '', plural: '', emoji: '🤷', ipa: '/fiˈlaɪ̯çt/', pron: 'فيلايشت', ar: 'ربما، يمكن، احتمال', defDe: 'möglicherweise, nicht sicher', tipAr: 'الـ v هنا بتنطق f.', coll: [], family: [], ant: ['bestimmt'], syn: ['möglicherweise'], ex: [{ de: 'Vielleicht komme ich später.', ar: 'ممكن أجي بعدين.' }] }
     ];
 
-    let dictAccent = 'de-DE';
+    let dictAccent = state.dictAccent || 'de-DE';
+    let dictFilter = 'all';
     let activeDictEntry = null;
+    let dictHistory = [];
+
+    function stripDeArticle(s) {
+      return String(s || '').trim().replace(/^(der|die|das|ein|eine|einen|einem|einer)\s+/i, '').trim();
+    }
+    function normDe(s) {
+      return stripDeArticle(s).toLowerCase()
+        .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+        .replace(/\s+/g, ' ').trim();
+    }
+    function normAr(s) {
+      return String(s || '').toLowerCase()
+        .replace(/[ً-ٰٟ]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\s+/g, ' ').trim();
+    }
 
     function posBadgeStyle(pos) {
       if (pos === 'فعل') return 'background:#dcfce7;color:#166534;';
@@ -5573,33 +5737,139 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       return 'background:#f3e8ff;color:#6b21a8;';
     }
 
+    function isWordSavedInBank(word) {
+      const target = normDe(word);
+      return Array.isArray(state.wordBank) && state.wordBank.some(x => normDe(x.word) === target);
+    }
+
     function allDictEntries() {
       const seen = new Set();
       const out = [];
-      [...(state.dictCache || []), ...DICT_SEED].forEach(e => {
+      const bankEntries = (state.wordBank || []).map(w => ({
+        word: w.word,
+        pos: w.pos || (w.art ? 'اسم' : 'كلمة'),
+        level: w.level || '',
+        art: w.art || '',
+        plural: w.plural || '',
+        emoji: w.emoji || '⭐',
+        ipa: w.ipa || '',
+        pron: w.pron || '',
+        ar: w.ar || '',
+        defDe: w.defDe || '',
+        ex: Array.isArray(w.ex) ? w.ex : []
+      }));
+      [...(state.dictCache || []), ...DICT_SEED, ...bankEntries].forEach(e => {
         if (!e || !e.word) return;
-        const k = e.word.toLowerCase();
-        if (!seen.has(k)) { seen.add(k); out.push(e); }
+        const k = normDe(e.word);
+        if (!k || seen.has(k)) return;
+        seen.add(k);
+        out.push(e);
       });
       return out;
     }
 
+    function findLocalDictExact(query) {
+      const raw = String(query || '').trim();
+      if (!raw) return null;
+      const qDe = normDe(raw);
+      const qAr = normAr(raw);
+      const entries = allDictEntries();
+      // 1. Exact German match (ignoring article & umlaut variants)
+      let hit = entries.find(e => normDe(e.word) === qDe);
+      if (hit) return hit;
+      // 2. Exact Arabic token match (e.g. "يمشي" matches "يمشي، يسير، يذهب")
+      if (qAr && /[؀-ۿ]/.test(raw)) {
+        hit = entries.find(e => {
+          const arNorm = normAr(e.ar || '');
+          const tokens = arNorm.split(/[،,;/|]+/).map(t => t.trim()).filter(Boolean);
+          return arNorm === qAr || tokens.includes(qAr) || tokens.includes(qAr.replace(/^ال/, '')) || tokens.some(t => t.replace(/^ال/, '') === qAr.replace(/^ال/, ''));
+        });
+      }
+      return hit || null;
+    }
+
+    function updateDictHintCount() {
+      const hint = document.getElementById('dictStatusHint');
+      if (!hint) return;
+      const total = allDictEntries().length;
+      const cached = Array.isArray(state.dictCache) ? state.dictCache.length : 0;
+      hint.textContent = `أوفلاين: ${total} كلمة (الكاش: ${cached}/${MAX_DICT_CACHE}) • أونلاين: مفتوح بلا حد`;
+    }
+
+    function syncDictAccentButtons() {
+      document.querySelectorAll('.dict-accent-btn').forEach(b => {
+        const on = b.dataset.dictAccent === dictAccent;
+        b.className = on
+          ? 'dict-accent-btn px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white'
+          : 'dict-accent-btn px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200';
+      });
+    }
+
+    function syncDictFilterButtons() {
+      document.querySelectorAll('.dict-filter-btn').forEach(b => {
+        const on = b.dataset.dictFilter === dictFilter;
+        b.className = on
+          ? 'dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-900 text-white'
+          : 'dict-filter-btn shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 border border-slate-200';
+      });
+    }
+
+    function syncDictSaveButton(entry) {
+      const btn = document.getElementById('ddSaveBtn');
+      if (!btn || !entry) return;
+      if (isWordSavedInBank(entry.word)) {
+        btn.textContent = '✓ محفوظة في بنك كلماتك (اضغط للإزالة)';
+        btn.className = 'w-full py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold active:scale-95 transition';
+      } else {
+        btn.textContent = '+ حفظ في بنك كلماتي (SRS)';
+        btn.className = 'w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm active:scale-95 transition';
+      }
+    }
+
+    function setDictDetailBanner(msg, tone) {
+      const b = document.getElementById('ddStatusBanner');
+      if (!b) return;
+      if (!msg) { b.classList.add('hidden'); b.textContent = ''; return; }
+      b.textContent = msg;
+      b.className = tone === 'error'
+        ? 'rounded-xl px-3 py-2 text-[11px] font-bold text-center bg-rose-50 text-rose-800 border border-rose-200'
+        : 'rounded-xl px-3 py-2 text-[11px] font-bold text-center bg-sky-50 text-sky-800 border border-sky-200';
+    }
+
+    function updateDictBackLabel() {
+      const back = document.getElementById('dictBackBtn');
+      if (!back) return;
+      if (dictHistory.length) {
+        const prev = dictHistory[dictHistory.length - 1];
+        back.textContent = `→ رجوع لـ «${(prev.art ? prev.art + ' ' : '') + prev.word}»`;
+      } else {
+        back.textContent = '→ رجوع للبحث';
+      }
+    }
+
     function renderDictList(query) {
-      const q = String(query || '').trim().toLowerCase();
+      const raw = String(query || '').trim();
+      const qDe = normDe(raw);
+      const qAr = normAr(raw);
+      const clearBtn = document.getElementById('dictClearBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !raw);
+
       const list = allDictEntries().filter(e => {
-        if (!q) return true;
-        return e.word.toLowerCase().includes(q) || (e.ar || '').toLowerCase().includes(q);
+        if (dictFilter === 'saved' && !isWordSavedInBank(e.word)) return false;
+        if (dictFilter !== 'all' && dictFilter !== 'saved' && e.pos !== dictFilter) return false;
+        if (!raw) return true;
+        return normDe(e.word).includes(qDe) || normAr(e.ar || '').includes(qAr) || (e.pron && normAr(e.pron).includes(qAr));
       });
       const wrap = document.getElementById('dictResultsList');
       if (!list.length) {
         wrap.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-2">
           <p class="text-2xl">🔍</p>
-          <p class="text-xs font-extrabold text-slate-800">الكلمة مش في القاموس المحلي حالياً</p>
+          <p class="text-xs font-extrabold text-slate-800">${dictFilter === 'saved' ? 'مفيش كلمات محفوظة مطابقة' : 'الكلمة مش في القاموس المحلي حالياً'}</p>
           <p class="text-[11px] text-slate-500">اضغط زر <strong>«بحث»</strong> فوق عشان نجيبها أونلاين فوراً بكل تفاصيلها!</p>
         </div>`;
         return;
       }
-      wrap.innerHTML = list.map((e, i) => `
+      wrap.innerHTML = list.map(e => `
         <button type="button" data-dict-open="${escapeHtml(e.word)}"
           class="w-full text-right rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 p-3 flex items-center justify-between gap-2.5 transition active:scale-[0.99]">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -5609,39 +5879,67 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <p class="text-[11px] font-semibold text-slate-600 truncate">${escapeHtml(e.ar || '')}</p>
             </div>
           </div>
-          <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full" style="${posBadgeStyle(e.pos)}">${escapeHtml(e.pos || 'كلمة')}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            ${e.level ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 ltr">${escapeHtml(e.level)}</span>` : ''}
+            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full" style="${posBadgeStyle(e.pos)}">${escapeHtml(e.pos || 'كلمة')}</span>
+          </div>
         </button>`).join('');
       wrap.querySelectorAll('[data-dict-open]').forEach(b => {
         b.addEventListener('click', () => {
-          const found = allDictEntries().find(x => x.word.toLowerCase() === b.dataset.dictOpen.toLowerCase());
-          if (found) openDictDetail(found);
+          const found = allDictEntries().find(x => normDe(x.word) === normDe(b.dataset.dictOpen));
+          if (found) {
+            dictHistory = [];
+            openDictDetail(found, false);
+          }
         });
       });
     }
 
     function speakDictText(txt, rate) {
       if (!txt) return;
+      // If de-DE (default), delegate to speakGerman so it uses AI Voice (Orus/Kore) & Android male voice fix
+      if (dictAccent === 'de-DE' && typeof speakGerman === 'function') {
+        speakGerman(txt, rate || null);
+        return;
+      }
       try {
         if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(txt);
-          u.lang = dictAccent;
-          u.rate = rate || state.speechRate || 0.95;
           const voices = window.speechSynthesis.getVoices() || [];
-          const match = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(dictAccent.toLowerCase()))
-            || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('de'));
-          if (match) u.voice = match;
-          window.speechSynthesis.speak(u);
-          return;
+          const atVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('de-at'));
+          if (atVoice) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(txt);
+            u.lang = 'de-AT';
+            u.voice = atVoice;
+            u.rate = rate || state.speechRate || 0.95;
+            window.speechSynthesis.speak(u);
+            return;
+          }
         }
       } catch (e) {}
-      speakGerman(txt, rate || null);
+      if (typeof speakGerman === 'function') speakGerman(txt, rate || null);
     }
 
-    function openDictDetail(entry) {
+    function jumpFromDictDetail(word) {
+      const w = String(word || '').trim();
+      if (!w) return;
+      const local = findLocalDictExact(w);
+      if (local) openDictDetail(local, true);
+      else lookupDictOnline(w, true);
+    }
+
+    function openDictDetail(entry, pushHistory = false) {
+      if (pushHistory && activeDictEntry && normDe(activeDictEntry.word) !== normDe(entry.word)) {
+        dictHistory.push(activeDictEntry);
+        if (dictHistory.length > 20) dictHistory.shift();
+      }
       activeDictEntry = entry;
+      setDictDetailBanner('');
+      updateDictBackLabel();
       document.getElementById('dictListPane').classList.add('hidden');
-      document.getElementById('dictDetailPane').classList.remove('hidden');
+      const pane = document.getElementById('dictDetailPane');
+      pane.classList.remove('hidden');
+      pane.scrollTop = 0;
       document.getElementById('dictHeaderTitle').textContent = (entry.art ? entry.art + ' ' : '') + entry.word;
       document.getElementById('ddEmoji').textContent = entry.emoji || '📘';
       document.getElementById('ddWord').textContent = (entry.art ? entry.art + ' ' : '') + entry.word;
@@ -5651,9 +5949,18 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       if (entry.plural && entry.plural !== '—') { pl.textContent = `الجمع: ${entry.plural}`; pl.classList.remove('hidden'); }
       else pl.classList.add('hidden');
 
+      const kjBtn = document.getElementById('ddKonjBtn');
+      if (kjBtn) kjBtn.classList.toggle('hidden', entry.pos !== 'فعل');
+
       const pb = document.getElementById('ddPosBadge');
       pb.textContent = entry.pos || 'كلمة';
       pb.setAttribute('style', posBadgeStyle(entry.pos));
+
+      const lv = document.getElementById('ddLevelBadge');
+      if (lv) {
+        if (entry.level) { lv.textContent = entry.level; lv.classList.remove('hidden'); }
+        else lv.classList.add('hidden');
+      }
 
       const ab = document.getElementById('ddArtBadge');
       if (entry.art) {
@@ -5664,6 +5971,46 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
       document.getElementById('ddMeaningAr').textContent = entry.ar || '';
       document.getElementById('ddDefDe').textContent = entry.defDe || '';
+
+      // Smart Arabic Tip
+      const tipW = document.getElementById('ddTipWrap');
+      if (tipW) {
+        if (entry.tipAr) {
+          tipW.classList.remove('hidden');
+          document.getElementById('ddTipText').textContent = entry.tipAr;
+        } else tipW.classList.add('hidden');
+      }
+
+      // Collocations
+      const collW = document.getElementById('ddCollWrap');
+      if (collW) {
+        if (Array.isArray(entry.coll) && entry.coll.length) {
+          collW.classList.remove('hidden');
+          document.getElementById('ddCollList').innerHTML = entry.coll.map((c, i) => `
+            <div class="rounded-xl bg-white border border-slate-200 px-2.5 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-extrabold text-slate-900 ltr">${escapeHtml(c.de || '')}</p>
+                <p class="text-[11px] font-semibold text-slate-500">${escapeHtml(c.ar || '')}</p>
+              </div>
+              <button type="button" data-dd-coll-say="${i}" class="w-7 h-7 rounded-full bg-slate-100 text-slate-800 text-[11px] shrink-0">🔊</button>
+            </div>`).join('');
+          document.querySelectorAll('[data-dd-coll-say]').forEach(b => b.addEventListener('click', () => {
+            const c = entry.coll[Number(b.dataset.ddCollSay)];
+            if (c && c.de) speakDictText(c.de);
+          }));
+        } else collW.classList.add('hidden');
+      }
+
+      // Word Family
+      const famW = document.getElementById('ddFamWrap');
+      if (famW) {
+        if (Array.isArray(entry.family) && entry.family.length) {
+          famW.classList.remove('hidden');
+          document.getElementById('ddFamList').innerHTML = entry.family.map(w =>
+            `<button type="button" data-dict-jump="${escapeHtml(w)}" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-extrabold">🔗 ${escapeHtml(w)}</button>`
+          ).join('');
+        } else famW.classList.add('hidden');
+      }
 
       const antW = document.getElementById('ddAntWrap');
       if (Array.isArray(entry.ant) && entry.ant.length) {
@@ -5681,14 +6028,8 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         ).join('');
       } else synW.classList.add('hidden');
 
-      document.querySelectorAll('[data-dict-jump]').forEach(b => b.addEventListener('click', () => {
-        const w = b.dataset.dictJump;
-        const local = allDictEntries().find(x => x.word.toLowerCase() === w.toLowerCase());
-        if (local) openDictDetail(local);
-        else {
-          document.getElementById('dictSearchInput').value = w;
-          lookupDictOnline(w);
-        }
+      document.getElementById('dictDetailPane').querySelectorAll('[data-dict-jump]').forEach(b => b.addEventListener('click', () => {
+        jumpFromDictDetail(b.dataset.dictJump);
       }));
 
       const exW = document.getElementById('ddExWrap');
@@ -5700,31 +6041,58 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <p class="text-xs font-extrabold text-slate-900 ltr">${escapeHtml(x.de || '')}</p>
               <p class="text-[11px] font-semibold text-slate-500 mt-0.5">${escapeHtml(x.ar || '')}</p>
             </div>
-            <button type="button" data-dd-ex-say="${i}" class="w-7 h-7 rounded-full bg-slate-900 text-amber-400 text-[11px] shrink-0">🔊</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-dd-ex-say="${i}" title="استماع" class="w-7 h-7 rounded-full bg-slate-900 text-amber-400 text-[11px]">🔊</button>
+              <button type="button" data-dd-ex-slow="${i}" title="بطيء" class="w-7 h-7 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[11px]">🐢</button>
+              <button type="button" data-dd-ex-xray="${i}" title="أشعة إكس للجملة" class="w-7 h-7 rounded-full bg-violet-50 text-violet-700 border border-violet-200 text-[11px]">🔬</button>
+            </div>
           </div>`).join('');
         document.querySelectorAll('[data-dd-ex-say]').forEach(b => b.addEventListener('click', () => {
           const item = entry.ex[Number(b.dataset.ddExSay)];
           if (item && item.de) speakDictText(item.de);
         }));
+        document.querySelectorAll('[data-dd-ex-slow]').forEach(b => b.addEventListener('click', () => {
+          const item = entry.ex[Number(b.dataset.ddExSlow)];
+          if (item && item.de) speakDictText(item.de, 0.65);
+        }));
+        document.querySelectorAll('[data-dd-ex-xray]').forEach(b => b.addEventListener('click', () => {
+          const item = entry.ex[Number(b.dataset.ddExXray)];
+          if (!item || !item.de) return;
+          document.getElementById('dictionaryModal').classList.add('hidden');
+          const xm = document.getElementById('xrayModal');
+          const xi = document.getElementById('xrInput');
+          if (xm && xi && typeof analyzeXray === 'function') {
+            xm.classList.remove('hidden');
+            xi.value = item.de;
+            analyzeXray(item.de);
+          }
+        }));
       } else exW.classList.add('hidden');
+
+      syncDictSaveButton(entry);
     }
 
-    async function lookupDictOnline(query) {
+    async function lookupDictOnline(query, fromDetail = false) {
       const q = String(query || '').trim();
       if (!q) return;
       const hint = document.getElementById('dictStatusHint');
-      const local = allDictEntries().find(x => x.word.toLowerCase() === q.toLowerCase() || (x.ar || '').trim().toLowerCase() === q.toLowerCase());
-      if (local) { openDictDetail(local); return; }
+      const local = findLocalDictExact(q);
+      if (local) { openDictDetail(local, fromDetail); return; }
+
+      const showMsg = (m, tone) => {
+        if (hint) hint.textContent = m;
+        if (fromDetail) setDictDetailBanner(m, tone);
+      };
 
       const key = (state.apiKey || '').trim();
       if (key.length < 10) {
-        hint.textContent = '🔑 أضف مفتاح Gemini API في الإعدادات للبحث الأونلاين عن أي كلمة.';
+        showMsg('🔑 أضف مفتاح Gemini API في الإعدادات للبحث الأونلاين عن أي كلمة.', 'error');
         showToast('أضف مفتاح Gemini API من الإعدادات للبحث الأونلاين');
         return;
       }
-      hint.textContent = `⏳ جاري البحث أونلاين عن «${q}»...`;
+      showMsg(`⏳ جاري البحث أونلاين عن «${q}»...`, 'info');
       try {
-        const prompt = `You are a precise German-Arabic visual dictionary. Look up the query "${q}" (can be Arabic or German). Return ONLY valid JSON with these exact keys: {"word":"German base word (no article)","pos":"فعل|اسم|صفة|تعبير","art":"der|die|das or empty string","plural":"die ... or empty string","emoji":"single relevant emoji","ipa":"/IPA/","pron":"Arabic pronunciation approximation","ar":"concise Arabic meaning(s)","defDe":"short simple German definition","ant":["up to 3 German antonyms"],"syn":["up to 3 German synonyms"],"ex":[{"de":"natural German example sentence","ar":"Arabic translation"}]}. Include 2 examples.`;
+        const prompt = `You are a precise German-Arabic visual dictionary for Egyptian/Arab learners. Look up the query "${q}" (can be Arabic or German). Return ONLY valid JSON with these exact keys: {"word":"German base word (no article)","pos":"فعل|اسم|صفة|تعبير","level":"A1|A2|B1|B2|C1","art":"der|die|das or empty string","plural":"die ... or empty string","emoji":"single relevant emoji","ipa":"/IPA/","pron":"Arabic pronunciation approximation","ar":"concise Arabic meaning(s) separated by commas","defDe":"short simple German definition","tipAr":"one short practical tip in Egyptian Arabic (e.g. haben/sein, Akk/Dat, or common mistake)","coll":[{"de":"short common collocation","ar":"Arabic meaning"}],"family":["up to 3 related German words"],"ant":["up to 3 German antonyms"],"syn":["up to 3 German synonyms"],"ex":[{"de":"natural German example sentence","ar":"Arabic translation"}]}. Include 2 collocations and 2 examples.`;
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -5741,17 +6109,22 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         const parsed = JSON.parse(m ? m[0] : raw);
         if (!parsed || !parsed.word) throw new Error('لم أجد نتيجة واضحة لهذه الكلمة.');
         if (!Array.isArray(state.dictCache)) state.dictCache = [];
-        state.dictCache = [parsed, ...state.dictCache.filter(x => (x.word || '').toLowerCase() !== parsed.word.toLowerCase())].slice(0, 60);
+        state.dictCache = [parsed, ...state.dictCache.filter(x => normDe(x.word || '') !== normDe(parsed.word))].slice(0, MAX_DICT_CACHE);
         persistState();
-        hint.textContent = '✓ تم حفظ الكلمة في الذاكرة للوصول الفوري أوفلاين.';
-        openDictDetail(parsed);
+        updateDictHintCount();
+        openDictDetail(parsed, fromDetail);
       } catch (err) {
-        hint.textContent = err.message || friendlyApiError(0, '');
+        const msg = err.message || friendlyApiError(0, '');
+        showMsg(msg, 'error');
         showToast('تعذّر البحث أونلاين حالياً');
       }
     }
 
     document.getElementById('openDictionaryBtn').addEventListener('click', () => {
+      dictHistory = [];
+      syncDictAccentButtons();
+      syncDictFilterButtons();
+      updateDictHintCount();
       document.getElementById('dictListPane').classList.remove('hidden');
       document.getElementById('dictDetailPane').classList.add('hidden');
       document.getElementById('dictHeaderTitle').textContent = 'القاموس الذكي';
@@ -5764,17 +6137,47 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     document.getElementById('closeDictionaryBtn').addEventListener('click', closeDictionaryModal);
     document.getElementById('closeDictionaryBottomBtn').addEventListener('click', closeDictionaryModal);
     document.getElementById('dictBackBtn').addEventListener('click', () => {
+      if (dictHistory.length) {
+        const prev = dictHistory.pop();
+        openDictDetail(prev, false);
+        return;
+      }
       document.getElementById('dictDetailPane').classList.add('hidden');
       document.getElementById('dictListPane').classList.remove('hidden');
       document.getElementById('dictHeaderTitle').textContent = 'القاموس الذكي';
+      updateDictHintCount();
       renderDictList(document.getElementById('dictSearchInput').value);
+    });
+    document.getElementById('ddKonjBtn').addEventListener('click', () => {
+      if (!activeDictEntry || !activeDictEntry.word) return;
+      document.getElementById('dictionaryModal').classList.add('hidden');
+      const km = document.getElementById('konjugatorModal');
+      const ki = document.getElementById('kjSearchInput');
+      if (km && ki && typeof lookupVerb === 'function') {
+        km.classList.remove('hidden');
+        ki.value = activeDictEntry.word;
+        lookupVerb(activeDictEntry.word);
+      }
     });
     document.getElementById('dictSearchInput').addEventListener('input', (e) => renderDictList(e.target.value));
     document.getElementById('dictSearchInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); lookupDictOnline(e.target.value); }
+      if (e.key === 'Enter') { e.preventDefault(); lookupDictOnline(e.target.value, false); }
+    });
+    document.getElementById('dictClearBtn').addEventListener('click', () => {
+      const inp = document.getElementById('dictSearchInput');
+      inp.value = '';
+      renderDictList('');
+      inp.focus();
     });
     document.getElementById('dictAiSearchBtn').addEventListener('click', () => {
-      lookupDictOnline(document.getElementById('dictSearchInput').value);
+      lookupDictOnline(document.getElementById('dictSearchInput').value, false);
+    });
+    document.querySelectorAll('.dict-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        dictFilter = btn.dataset.dictFilter;
+        syncDictFilterButtons();
+        renderDictList(document.getElementById('dictSearchInput').value);
+      });
     });
     document.getElementById('ddSpeakBtn').addEventListener('click', () => {
       if (activeDictEntry) speakDictText((activeDictEntry.art ? activeDictEntry.art + ' ' : '') + activeDictEntry.word);
@@ -5785,32 +6188,44 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     document.querySelectorAll('.dict-accent-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         dictAccent = btn.dataset.dictAccent;
-        document.querySelectorAll('.dict-accent-btn').forEach(b => {
-          const on = b.dataset.dictAccent === dictAccent;
-          b.className = on
-            ? 'dict-accent-btn px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-slate-900 text-white'
-            : 'dict-accent-btn px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-white text-slate-600 border border-slate-200';
-        });
+        state.dictAccent = dictAccent;
+        persistState();
+        syncDictAccentButtons();
         if (activeDictEntry) speakDictText((activeDictEntry.art ? activeDictEntry.art + ' ' : '') + activeDictEntry.word);
       });
     });
     document.getElementById('ddSaveBtn').addEventListener('click', () => {
       if (!activeDictEntry) return;
       if (!Array.isArray(state.wordBank)) state.wordBank = [];
-      const exists = state.wordBank.some(x => x.word.toLowerCase() === activeDictEntry.word.toLowerCase());
-      if (exists) { showToast('الكلمة محفوظة بالفعل في بنك كلماتك'); return; }
+      const target = normDe(activeDictEntry.word);
+      const idx = state.wordBank.findIndex(x => normDe(x.word) === target);
+      if (idx !== -1) {
+        state.wordBank.splice(idx, 1);
+        persistState();
+        updateStreakAndStats();
+        syncDictSaveButton(activeDictEntry);
+        showToast('تمت إزالة الكلمة من بنك كلماتك');
+        return;
+      }
       state.wordBank.unshift({
         word: activeDictEntry.word,
+        pos: activeDictEntry.pos || '',
+        level: activeDictEntry.level || '',
         art: activeDictEntry.art || '',
         ar: activeDictEntry.ar || '',
+        emoji: activeDictEntry.emoji || '',
+        ipa: activeDictEntry.ipa || '',
         pron: activeDictEntry.pron || '',
         plural: activeDictEntry.plural || '',
+        defDe: activeDictEntry.defDe || '',
+        ex: Array.isArray(activeDictEntry.ex) ? activeDictEntry.ex.slice(0, 2) : [],
         srsLevel: 'new',
         nextReviewAt: Date.now(),
         savedAt: Date.now()
       });
       persistState();
       updateStreakAndStats();
+      syncDictSaveButton(activeDictEntry);
       showToast('✓ تم حفظ الكلمة في بنك كلماتك');
     });
     document.getElementById('dictionaryModal').addEventListener('click', (ev) => {
@@ -5818,7 +6233,6 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         document.getElementById('dictionaryModal').classList.add('hidden');
       }
     });
-
 
     // =========================================================================
     // 5 ADVANCED LEARNING TOOLS: Konjugator, X-Ray, Kasus Lab, Diktat, Goethe
