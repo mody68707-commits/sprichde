@@ -642,7 +642,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <div class="flex items-center gap-3 min-w-0">
             <span class="text-2xl shrink-0">🏅</span>
             <div class="min-w-0">
-              <h3 class="text-sm font-extrabold" style="color:#fbbf24;white-space:nowrap;">محاكي امتحان جوته</h3>
+              <h3 class="text-sm font-extrabold" style="color:#fbbf24;white-space:nowrap;">محاكي امتحان</h3>
               <p class="text-[11px] opacity-90" style="color:#e2e8f0;white-space:nowrap;">قراءة • استماع • كتابة + درجة من 100</p>
             </div>
           </div>
@@ -1729,7 +1729,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     <div id="goetheModal" style="z-index:85;padding:34px 12px 16px;" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center">
       <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl flex flex-col overflow-hidden fade-in" style="max-height:calc(100dvh - 56px);">
         <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 shrink-0">
-          <h3 class="text-sm font-extrabold text-slate-900">🏅 محاكي امتحان جوته</h3>
+          <h3 class="text-sm font-extrabold text-slate-900">🏅 محاكي امتحان</h3>
           <button id="closeGoetheBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-extrabold text-sm">✕</button>
         </div>
         <div class="p-3.5 flex-1 overflow-y-auto space-y-3">
@@ -7264,6 +7264,128 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   window.addEventListener('load', sync);
   setInterval(sync, 600000);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#actSubmitBtn')) setTimeout(sync, 300); });
+})();
+</script>
+<script>
+(function () {
+  // [النص, السؤال, الصح, غلط, غلط, الشرح]
+  const B = {
+   A1: { L: [
+    ['Ich komme morgen um 14 Uhr an.','متى يصل؟','غداً ٢ ظهراً','اليوم ٤ عصراً','غداً ١٠ صباحاً','morgen = غداً، و14 Uhr = الثانية ظهراً'],
+    ['Das Geschäft ist sonntags geschlossen.','متى المحل مقفول؟','يوم الأحد','يوم السبت','يوم الاثنين','sonntags = كل أحد'],
+    ['Der Apfelsaft kostet zwei Euro fünfzig.','بكام العصير؟','٢٫٥٠ يورو','٢٫١٥ يورو','١٢٫٥٠ يورو','zwei Euro fünfzig = 2.50'],
+    ['Meine Schwester wohnt in Hamburg.','مين ساكن في هامبورج؟','أختي','أخي','أمي','Schwester = أخت'],
+    ['Bitte hier nicht rauchen.','المطلوب إيه؟','ممنوع التدخين','ممنوع الأكل','ممنوع الركن','rauchen = يدخن'],
+    ['Der Deutschkurs beginnt am Montag.','الكورس يبدأ إمتى؟','الاثنين','الأربعاء','الجمعة','Montag = الاثنين'],
+    ['Ich habe großen Hunger.','المتكلم عنده إيه؟','جوع','عطش','برد','Hunger = جوع']],
+   H: [
+    ['Die Bäckerei ist bis neunzehn Uhr geöffnet.','المخبز فاتح لحد إمتى؟','٧ مساءً','٩ صباحاً','٥ مساءً','neunzehn Uhr = 19:00'],
+    ['Der Zug fährt von Gleis drei.','القطر من رصيف كام؟','٣','٢','١٣','drei = ٣'],
+    ['Ich möchte einen Kaffee mit Milch, bitte.','طلب إيه؟','قهوة باللبن','شاي بالسكر','قهوة سادة','mit Milch = باللبن'],
+    ['Heute ist es kalt und es regnet.','الجو عامل إيه؟','برد ومطر','حر ومشمس','برد وتلج','es regnet = بتمطر'],
+    ['Mein Sohn ist acht Jahre alt.','الابن عنده كام سنة؟','٨','١٨','٧','acht = ٨'],
+    ['Die Apotheke ist neben der Bank.','الصيدلية فين؟','جنب البنك','قدام المدرسة','ورا المحطة','neben = بجانب'],
+    ['Wir treffen uns um halb sieben.','الميعاد الساعة كام؟','٦:٣٠','٧:٣٠','٧:٠٠','halb sieben = ستة ونص']],
+   W: ['اكتب رسالة لصديقك تعتذر عن ميعاد وتقترح يوم الجمعة.','اكتب رسالة تعزم فيها جارك على عيد ميلادك.','عرّف نفسك لزميل جديد في ٣ جمل.'] },
+   A2: { L: [
+    ['Die neue Wohnung hat zwei Zimmer und einen Balkon.','الشقة فيها إيه؟','أوضتين وبلكونة','أوضة وجنينة','٣ أوض','zwei Zimmer = أوضتين'],
+    ['Wegen Bauarbeiten hält der Bus heute nicht am Rathaus.','إيه المشكلة؟','الأتوبيس مش هيقف عند البلدية','الأتوبيس متأخر ساعة','البلدية مقفولة','hält nicht = لا يقف'],
+    ['Ich muss den Termin leider absagen.','عايز يعمل إيه؟','يلغي الميعاد','يأكد الميعاد','يقدّم الميعاد','absagen = يلغي'],
+    ['Die Miete ist 650 Euro ohne Nebenkosten.','الـ٦٥٠ يورو تشمل إيه؟','الإيجار من غير المصاريف','الإيجار بكل المصاريف','التأمين','ohne = بدون'],
+    ['Nach der Arbeit gehe ich meistens schwimmen.','بيعمل إيه غالباً بعد الشغل؟','يعوم','يجري','ينام','schwimmen = يسبح'],
+    ['Sie können das Formular online ausfüllen.','تقدر تعمل إيه؟','تملا الاستمارة أونلاين','تطبع التذكرة','تدفع كاش','ausfüllen = يملأ'],
+    ['Er hat sich gestern beim Fußball verletzt.','حصل له إيه؟','اتصاب','كسب','اتأخر','sich verletzen = يُصاب']],
+   H: [
+    ['Am Dienstag habe ich keine Zeit, aber am Donnerstag passt es gut.','أي يوم مناسب؟','الخميس','الثلاثاء','الاثنين','passt gut = مناسب'],
+    ['Der Flug nach Berlin hat vierzig Minuten Verspätung.','الطيارة متأخرة قد إيه؟','٤٠ دقيقة','١٤ دقيقة','ساعة','vierzig = ٤٠'],
+    ['Nehmen Sie die Tabletten zweimal am Tag nach dem Essen.','الدوا إمتى؟','مرتين بعد الأكل','مرة قبل الأكل','٣ مرات بعد الأكل','zweimal = مرتين'],
+    ['Gehen Sie geradeaus und dann die zweite Straße links.','تدخل فين؟','تاني شارع شمال','أول شارع يمين','تاني شارع يمين','links = شمال'],
+    ['Ich hätte gern die Jacke eine Nummer größer.','عايز إيه؟','مقاس أكبر','لون تاني','سعر أقل','größer = أكبر'],
+    ['Seit drei Monaten arbeite ich bei einer Firma in Köln.','بيشتغل من إمتى؟','من ٣ شهور','من ٣ سنين','من ٣ أسابيع','seit = منذ'],
+    ['Wenn das Wetter schön ist, grillen wir im Garten.','هيشووا إمتى؟','لو الجو حلو','كل يوم أحد','لو أمطرت','wenn = إذا']],
+   W: ['اكتب إيميل لصاحب الشقة تسأل عن ميعاد المعاينة والإيجار.','اكتب لمديرك إنك عيان ومش هتيجي بكرة.','احكي عن آخر إجازة ليك.'] },
+   B1: { L: [
+    ['Viele lernen mit Apps, dennoch bleibt regelmäßiges Sprechen am wichtigsten.','إيه الأهم؟','الكلام بانتظام','التطبيقات','الكتب','dennoch = ومع ذلك'],
+    ['Obwohl die Stelle gut bezahlt ist, hat er sie abgelehnt.','عمل إيه؟','رفض الوظيفة','قبلها','طلب مرتب أعلى','ablehnen = يرفض'],
+    ['Die Anmeldung ist nur bis Ende des Monats möglich.','آخر ميعاد للتسجيل؟','آخر الشهر','أول الشهر','آخر السنة','bis Ende = حتى نهاية'],
+    ['Immer mehr Menschen verzichten in der Stadt auf ein eigenes Auto.','النص بيقول إيه؟','ناس أكتر بتستغنى عن العربية','العربيات رخصت','المترو وقف','verzichten auf = يستغني عن'],
+    ['Falls Sie Fragen haben, wenden Sie sich an den Kundendienst.','لو عندك سؤال؟','تتواصل مع خدمة العملاء','تزور المدير','تنتظر رسالة','sich wenden an = يتوجه إلى'],
+    ['Er hat die Prüfung bestanden, weil er sich gut vorbereitet hatte.','نجح ليه؟','لأنه استعد كويس','لأن الامتحان سهل','بالحظ','weil = لأن'],
+    ['Die Mieten sind in den letzten Jahren deutlich gestiegen.','الإيجارات حصل لها إيه؟','زادت بوضوح','قلت','ثبتت','steigen = يرتفع']],
+   H: [
+    ['Man sollte jeden Tag mindestens fünfzehn Minuten Deutsch sprechen.','النصيحة؟','١٥ دقيقة يومياً على الأقل','ساعتين يومياً','مرة أسبوعياً','mindestens = على الأقل'],
+    ['Ich hätte den Zug erreicht, wenn der Bus pünktlich gewesen wäre.','حصل إيه؟','فاته القطر','لحق القطر','ركب تاكسي ولحق','hätte … erreicht = كان هيلحق'],
+    ['Bevor Sie den Vertrag unterschreiben, lesen Sie ihn genau durch.','تعمل إيه الأول؟','تقرا العقد','تمضي','تدفع','bevor = قبل أن'],
+    ['Die Veranstaltung wird wegen des Sturms verschoben.','الفعالية؟','اتأجلت','اتلغت','بدأت بدري','verschieben = يؤجل'],
+    ['Meiner Meinung nach ist Homeoffice praktisch, aber man ist oft allein.','إيه العيب؟','الوحدة','الزحمة','التكلفة','allein = وحيد'],
+    ['Ich habe mich um die Stelle beworben und warte auf eine Antwort.','وضعه إيه؟','قدّم ومستني الرد','اتقبل','اترفض','sich bewerben um = يتقدم لوظيفة'],
+    ['Je früher man bucht, desto billiger ist das Ticket.','التذكرة أرخص إمتى؟','لو حجزت بدري','في آخر لحظة','في الصيف','je … desto = كلما … كلما']],
+   W: ['اكتب رأيك في تعلم الألمانية من أجل العمل (استخدم weil أو obwohl).','اكتب شكوى لفندق بسبب مشكلة في الغرفة.','هل العمل من البيت أفضل؟ اكتب رأيك وسببين.'] }
+  };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  const fresh = id => { const o = $(id), n = o.cloneNode(true); o.replaceWith(n); return n; };
+  const card = 'border:1px solid #e2e8f0;background:#f8fafc;border-radius:16px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.8';
+  const MIN = [5, 5, 8], NAME = ['Lesen — قراءة', 'Hören — استماع', 'Schreiben — كتابة'];
+  let lvl = 'A1', ex, step, left, timer, run = 0;
+  const submit = fresh('gtSubmitBtn');
+  function start() {
+    run++;
+    const pick = list => mix(list).slice(0, 5).map(q => ({ q, opts: mix(q.slice(2, 5)), got: null }));
+    ex = { L: pick(B[lvl].L), H: pick(B[lvl].H), task: mix(B[lvl].W)[0], text: '' };
+    step = 0; $('gtResultCard').classList.add('hidden'); submit.classList.remove('hidden');
+    document.querySelectorAll('.gt-lvl-btn').forEach(b => { const on = b.dataset.gtLvl === lvl; b.style.background = on ? '#0f172a' : 'transparent'; b.style.color = on ? '#fbbf24' : '#475569'; });
+    show();
+  }
+  function tick() {
+    if ($('goetheModal').classList.contains('hidden')) { clearInterval(timer); return; }
+    if (left <= 0) return next();
+    $('gtClock').textContent = '⏱ ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    left--;
+  }
+  function show() {
+    const list = step === 0 ? ex.L : step === 1 ? ex.H : null;
+    let h = '<div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-bottom:8px"><span>' + NAME[step] + '</span><span id="gtClock" dir="ltr" style="color:#e11d48"></span></div>';
+    if (list) h += list.map((it, i) => '<div style="' + card + '">' + (step === 0 ? '<p dir="ltr" style="font-weight:700;text-align:left">' + esc(it.q[0]) + '</p>' : '<button type="button" data-say="' + i + '" style="background:#0f172a;color:#fbbf24;border-radius:99px;padding:4px 14px">🔊 اسمع</button>') + '<p style="font-weight:800">' + esc(it.q[1]) + '</p>' + it.opts.map((o, j) => '<label style="display:block"><input type="radio" name="q' + i + '" value="' + j + '"> ' + esc(o) + '</label>').join('') + '</div>').join('');
+    else h += '<div style="' + card + '"><p style="font-weight:800">' + esc(ex.task) + '</p><textarea id="gtWriteInput" rows="6" dir="ltr" style="width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:8px"></textarea></div>';
+    $('gtExamBody').innerHTML = h;
+    $('gtExamBody').querySelectorAll('[data-say]').forEach(b => b.onclick = () => speakGerman(list[b.dataset.say].q[0], 0.9));
+    submit.textContent = step < 2 ? 'القسم التالي ←' : 'تسليم الامتحان ✓';
+    clearInterval(timer); left = MIN[step] * 60; tick(); timer = setInterval(tick, 1000);
+  }
+  function next() {
+    clearInterval(timer);
+    if (step < 2) {
+      (step === 0 ? ex.L : ex.H).forEach((it, i) => { const c = document.querySelector('input[name="q' + i + '"]:checked'); it.got = c ? it.opts[c.value] : null; });
+      step++; show();
+    } else { ex.text = $('gtWriteInput').value.trim(); finish(); }
+  }
+  async function finish() {
+    const mine = run; submit.classList.add('hidden'); $('gtExamBody').innerHTML = '<p style="text-align:center;padding:24px">⏳ جاري التصحيح...</p>';
+    const pts = l => l.filter(it => it.got === it.q[2]).length * 7;
+    const L = pts(ex.L), H = pts(ex.H); let W = 0, note = 'الكتابة قصيرة جداً.', fixes = [];
+    if (ex.text.length >= 15) {
+      note = 'متصححتش الكتابة: محتاج مفتاح Gemini ونت.';
+      const key = (state.apiKey || '').trim();
+      if (key.length >= 10) try {
+        const prompt = 'Grade this German ' + lvl + ' writing (0-30). Task (Arabic): ' + ex.task + '\nAnswer: ' + ex.text + '\nReturn only JSON {"score":number,"note":"short Egyptian Arabic feedback","lines":[{"wrong":"","right":"","why":"Egyptian Arabic"}]}';
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sd: { kind: 'tool', vars: {} }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }) });
+        const raw = (await r.json()).candidates[0].content.parts[0].text, p = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
+        W = Math.max(0, Math.min(30, Number(p.score) || 0)); note = p.note || ''; fixes = p.lines || [];
+      } catch (e) {}
+    }
+    if (mine !== run) return;
+    const total = L + H + W;
+    const review = (title, l) => '<p style="font-weight:800">' + title + '</p>' + l.map(it => { const ok = it.got === it.q[2]; return '<div style="' + card + '">' + (ok ? '✅ ' : '❌ ') + '<span dir="ltr">' + esc(it.q[0]) + '</span><br>إجابتك: ' + esc(it.got || 'مجاوبتش') + (ok ? '' : '<br><b>الصح: ' + esc(it.q[2]) + '</b>') + '<br><small>' + esc(it.q[5]) + '</small></div>'; }).join('');
+    $('gtExamBody').innerHTML = '<div style="' + card + ';text-align:center"><p style="font-size:30px;font-weight:800">' + total + ' / 100</p><p>' + (total >= 60 ? '🎉 ناجح' : '💪 محتاج مراجعة') + '</p><p>قراءة ' + L + '/35 • استماع ' + H + '/35 • كتابة ' + W + '/30</p></div>' + review('القراءة', ex.L) + review('الاستماع', ex.H) +
+      '<p style="font-weight:800">الكتابة</p><div style="' + card + '"><p dir="ltr">' + esc(ex.text) + '</p><p>' + esc(note) + '</p>' + fixes.map(f => '<p dir="ltr">❌ ' + esc(f.wrong) + ' → ✅ <b>' + esc(f.right) + '</b></p><small>' + esc(f.why) + '</small>').join('') + '</div><button type="button" id="gtAgain" style="width:100%;background:#0f172a;color:#fbbf24;border-radius:12px;padding:10px;font-weight:800">امتحان جديد 🔄</button>';
+    $('gtAgain').onclick = start;
+  }
+  submit.onclick = next;
+  fresh('openGoetheBtn').onclick = () => { $('goetheModal').classList.remove('hidden'); start(); };
+  document.querySelectorAll('.gt-lvl-btn').forEach(b => fresh_(b));
+  function fresh_(o) { const n = o.cloneNode(true); o.replaceWith(n); n.onclick = () => { lvl = n.dataset.gtLvl; start(); }; }
 })();
 </script>
 </body>
