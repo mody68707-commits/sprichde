@@ -6385,13 +6385,11 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       }
       showMsg(`⏳ جاري البحث أونلاين عن «${q}»...`, 'info');
       try {
-        const prompt = `You are a precise German-Arabic visual dictionary for Egyptian/Arab learners. Look up the query "${q}" (can be Arabic or German). Return ONLY valid JSON with these exact keys: {"word":"German base word (no article)","pos":"فعل|اسم|صفة|تعبير","level":"A1|A2|B1|B2|C1","art":"der|die|das or empty string","plural":"die ... or empty string","emoji":"single relevant emoji","ipa":"/IPA/","pron":"Arabic pronunciation approximation","ar":"concise Arabic meaning(s) separated by commas","defDe":"short simple German definition","tipAr":"one short practical tip in Egyptian Arabic (e.g. haben/sein, Akk/Dat, or common mistake)","coll":[{"de":"short common collocation","ar":"Arabic meaning"}],"family":["up to 3 related German words"],"ant":["up to 3 German antonyms"],"syn":["up to 3 German synonyms"],"ex":[{"de":"natural German example sentence","ar":"Arabic translation"}]}. Include 2 collocations and 2 examples.`;
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            sd: { kind: 'tool', vars: {} },
-            contents: [{ parts: [{ text: prompt }] }],
+            sd: { kind: 'tool', name: 'dict', vars: { q } },
             generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
           })
         });
@@ -6608,10 +6606,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       if (key.length < 10) { hint.textContent = '🔑 أضف مفتاح Gemini API في الإعدادات لتصريف أي فعل أونلاين.'; return; }
       hint.textContent = `⏳ جاري تصريف «${q}»...`;
       try {
-        const prompt = `Conjugate the German verb "${q}". Return ONLY valid JSON: {"inf":"infinitive","ar":"Arabic meaning","aux":"haben or sein","trennbar":false,"irreg":false,"perf":"hat/ist + Partizip II","imp":"du / Sie imperative","praesens":[["ich","..."],["du","..."],["er/sie/es","..."],["wir","..."],["ihr","..."],["sie/Sie","..."]],"praet":[["ich","..."],["du","..."],["er/sie/es","..."],["wir","..."]]}`;
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sd: { kind: 'tool', vars: {} }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } })
+          body: JSON.stringify({ sd: { kind: 'tool', name: 'conj', vars: { q } }, generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } })
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(friendlyApiError(resp.status, data?.error?.message));
@@ -6688,10 +6685,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       if (key.length < 10) { st.textContent = '🔑 أضف مفتاح Gemini API لتحليل أي جملة مخصصة (أو اختر مثالاً جاهزاً).'; return; }
       st.textContent = '⏳ جاري تحليل الجملة...';
       try {
-        const prompt = `Analyze this German sentence word by word: "${s}". Return ONLY valid JSON: {"tokens":[["word","nom|verb|akk|dat|prep|other"]],"explain":"concise Arabic explanation (2 lines max) of why each case/word order is used"}.`;
         const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ sd: { kind: 'tool', vars: {} }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } })
+          body: JSON.stringify({ sd: { kind: 'tool', name: 'xray', vars: { s } }, generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } })
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) throw new Error(friendlyApiError(resp.status, data?.error?.message));
@@ -6945,7 +6941,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           try {
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ sd: { kind: 'tool', vars: {} }, contents: [{ parts: [{ text: `Grade this German ${gtLvl} writing answer for task "${ex.writePrompt}": "${wTxt}". Return ONLY JSON: {"score":0-30,"note":"one short encouraging Arabic tip"}` }] }], generationConfig: { responseMimeType: 'application/json' } })
+              body: JSON.stringify({ sd: { kind: 'tool', name: 'grade', vars: { level: gtLvl, task: ex.writePrompt, text: wTxt } }, generationConfig: { responseMimeType: 'application/json' } })
             });
             const data = await resp.json().catch(() => ({}));
             const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -8013,7 +8009,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
     if (String(url).includes(':generateContent') && opts && typeof opts.body === 'string') { try { body = JSON.parse(opts.body); } catch (e) {} }
     if (!body || !body.sd) return raw(url, opts);
     const key = new URL(url).searchParams.get('key');
-    const res = await raw(SERVER, Object.assign({}, opts, { headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(who(), { key, kind: body.sd.kind, vars: body.sd.vars, contents: body.contents, generationConfig: body.generationConfig })) }));
+    const res = await raw(SERVER, Object.assign({}, opts, { headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(who(), { key, kind: body.sd.kind, name: body.sd.name, vars: body.sd.vars, contents: body.contents, generationConfig: body.generationConfig })) }));
     if (res.status !== 403) return res;
     const why = await res.clone().json().catch(() => ({}));
     if (!why.reason) return res;
@@ -8168,8 +8164,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       note = 'متصححتش الكتابة: محتاج مفتاح Gemini ونت.';
       const key = (state.apiKey || '').trim();
       if (key.length >= 10) try {
-        const prompt = 'Grade this German ' + lvl + ' writing (0-30). Task (Arabic): ' + ex.task + '\nAnswer: ' + ex.text + '\nReturn only JSON {"score":number,"note":"short Egyptian Arabic feedback","lines":[{"wrong":"","right":"","why":"Egyptian Arabic"}]}';
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sd: { kind: 'tool', vars: {} }, contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }) });
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sd: { kind: 'tool', name: 'grade2', vars: { level: lvl, task: ex.task, text: ex.text } }, generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }) });
         const raw = (await r.json()).candidates[0].content.parts[0].text, p = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
         W = Math.max(0, Math.min(30, Number(p.score) || 0)); note = p.note || ''; fixes = p.lines || [];
       } catch (e) {}
