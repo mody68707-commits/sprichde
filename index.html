@@ -8022,7 +8022,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
   };
   window.addEventListener('load', sync);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
-  setInterval(sync, 600000);
+  setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 300000);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#actSubmitBtn')) setTimeout(sync, 300); });
 })();
 </script>
